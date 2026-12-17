@@ -160,5 +160,37 @@ class TestSchedulerSuite(TestCase):
             self.assertIn("No sections found", message)
             print(f"[SUCCESS] TC_SCHED_06 Verified")
 
+    def test_tc_sched_07_strict_under_100_percent_allocation(self):
+        """Test Case TC_SCHED_07: Verify teacher preallocation stays strictly under 100%."""
+        from core.models import Teacher, Course, Section, TeacherCourseMapping
+
+        t1 = Teacher.objects.create(teacher_id='WT1', teacher_name='T1', email='wt1@test.com', department='CSE', max_hours_per_week=7)
+        t2 = Teacher.objects.create(teacher_id='WT2', teacher_name='T2', email='wt2@test.com', department='CSE', max_hours_per_week=7)
+        t3 = Teacher.objects.create(teacher_id='WT3', teacher_name='T3', email='wt3@test.com', department='CSE', max_hours_per_week=7)
+
+        s1 = Section.objects.create(class_id='WCSE1A', year=1, section='A', department='CSE')
+        s2 = Section.objects.create(class_id='WCSE1B', year=1, section='B', department='CSE')
+
+        c1 = Course.objects.create(course_id='WC101', course_name='Core 1', year=1, semester='even', lectures=4, theory=0, practicals=0, credits=4, weekly_slots=4)
+        c2 = Course.objects.create(course_id='WC102', course_name='Core 2', year=1, semester='even', lectures=3, theory=0, practicals=0, credits=3, weekly_slots=3)
+
+        # c1 maps only to t1 (both sections = 8h > cap 6, so one section must spill to dept pool)
+        # c2 maps to t1 and t2 (both sections = 6h <= cap 6)
+        TeacherCourseMapping.objects.create(teacher=t1, course=c1)
+        TeacherCourseMapping.objects.create(teacher=t1, course=c2)
+        TeacherCourseMapping.objects.create(teacher=t2, course=c2)
+
+        scheduler = TimetableScheduler(self.schedule)
+        scheduler._preallocate_teachers([s1, s2])
+
+        loads = {'WT1': 0, 'WT2': 0, 'WT3': 0}
+        for (cid, sid), teacher in scheduler.teacher_assignments.items():
+            c = Course.objects.get(course_id=cid)
+            loads[teacher.teacher_id] += c.weekly_slots
+
+        self.assertEqual(sum(loads.values()), 14)
+        for tid, hrs in loads.items():
+            self.assertLess(hrs, 7, f"{tid} exceeded <100% cap with {hrs}/7")
+
 if __name__ == '__main__':
     unittest.main()
