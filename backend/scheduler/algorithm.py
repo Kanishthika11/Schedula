@@ -182,10 +182,11 @@ class TimetableScheduler:
         return min(teacher.max_hours_per_week - 1, 40)
 
     def _preallocate_teachers(self, sections):
-        from collections import defaultdict
+        from collections import defaultdict, deque
+
         teacher_load = defaultdict(int)
         self._tracked_projects = set()
-        
+
         # 1. PRE-CALCULATE ELECTIVES
         electives = Course.objects.filter(
             is_elective=True,
@@ -195,7 +196,7 @@ class TimetableScheduler:
         groups = defaultdict(list)
         for e in electives:
             groups[e.elective_group].append(e)
-        
+
         for g_name, courses in groups.items():
             if not courses:
                 continue
@@ -221,7 +222,7 @@ class TimetableScheduler:
                 mappings = TeacherCourseMapping.objects.filter(course=pc, section=section).select_related('teacher')
                 if not mappings.exists():
                     mappings = TeacherCourseMapping.objects.filter(course=pc, section__isnull=True).select_related('teacher')
-                
+
                 if mappings.exists():
                     m = mappings.first()
                     self.teacher_assignments[(pc.course_id, section.class_id)] = m.teacher
@@ -231,42 +232,131 @@ class TimetableScheduler:
                         teacher_load[m.teacher.teacher_id] += proj_slots
                         self._tracked_projects.add(tracking_key)
 
-        # 3. CORE COURSES (Most Constrained First with Strict <100% Cap)
+        # 3. CORE COURSES (Strict <100% Cap + Augmenting-Path Rebalancing + Dept Fallback)
+        all_teachers = {t.teacher_id: t for t in Teacher.objects.all()}
+        teachers_by_dept = defaultdict(list)
+        for t in all_teachers.values():
+            teachers_by_dept[t.department].append(t)
+
         core_tasks = []
         for section in sections:
-            courses = Course.objects.filter(year=section.year, semester=self.schedule.semester, is_elective=False).exclude(course_name__icontains="Project Phase")
+            courses = Course.objects.filter(
+                year=section.year,
+                semester=self.schedule.semester,
+                is_elective=False,
+            ).exclude(course_name__icontains="Project Phase")
             for course in courses:
                 mappings = TeacherCourseMapping.objects.filter(course=course, section=section).select_related('teacher')
                 if not mappings.exists():
                     mappings = TeacherCourseMapping.objects.filter(course=course, section__isnull=True).select_related('teacher')
                 if mappings.exists():
-                    core_tasks.append({ 'course': course, 'section': section, 'mappings': list(mappings) })
-        
-        # Sort subjects by fewest eligible teachers first to prevent flexible teachers from burning out early
-        core_tasks.sort(key=lambda t: len(t['mappings']))
-        
-        for task in core_tasks:
-            course = task['course']
-            section = task['section']
-            mappings_list = task['mappings']
-            hours = max(course.weekly_slots, course.lectures + course.theory + course.practicals)
-            selected = None
-            
-            mappings_list.sort(key=lambda m: teacher_load[m.teacher.teacher_id] / max(1.0, float(m.teacher.max_hours_per_week)))
-            
-            for m in mappings_list:
-                cap = self._teacher_strict_cap(m.teacher)
-                if teacher_load[m.teacher.teacher_id] + hours <= cap:
-                    selected = m.teacher
-                    break
-            
-            # SAFETY NET: Never let a class vanish just because teachers are full. Assign to the least-burdened.
-            if not selected and mappings_list:
-                selected = mappings_list[0].teacher
-                
-            if selected:
-                self.teacher_assignments[(course.course_id, section.class_id)] = selected
-                teacher_load[selected.teacher_id] += hours
+                    seen_tids = set()
+                    mapped_teachers = []
+                    for m in mappings:
+                        if m.teacher.teacher_id not in seen_tids:
+                            seen_tids.add(m.teacher.teacher_id)
+                            mapped_teachers.append(m.teacher)
+                    hours = max(course.weekly_slots, course.lectures + course.theory + course.practicals)
+                    dept_teachers = teachers_by_dept.get(section.department) or list(all_teachers.values())
+                    core_tasks.append({
+                        'course': course,
+                        'section': section,
+                        'hours': hours,
+                        'mapped': mapped_teachers,
+                        'dept_pool': dept_teachers,
+                        'used_dept_fallback': False,
+                    })
+
+        # Most constrained tasks first (fewest eligible teachers, then larger weekly hours)
+        core_tasks.sort(key=lambda t: (len(t['mapped']), -t['hours']))
+
+        teacher_tasks = defaultdict(list)
+        assigned_teacher = {}
+
+        def util_ratio(tid, extra=0):
+            t = all_teachers[tid]
+            return (teacher_load[tid] + extra) / max(1.0, float(t.max_hours_per_week))
+
+        def can_fit(tid, hours):
+            return teacher_load[tid] + hours <= self._teacher_strict_cap(all_teachers[tid])
+
+        def assign_task(idx, tid):
+            assigned_teacher[idx] = tid
+            teacher_tasks[tid].append(idx)
+            teacher_load[tid] += core_tasks[idx]['hours']
+
+        def move_task(idx, from_tid, to_tid):
+            hours = core_tasks[idx]['hours']
+            teacher_tasks[from_tid].remove(idx)
+            teacher_tasks[to_tid].append(idx)
+            teacher_load[from_tid] -= hours
+            teacher_load[to_tid] += hours
+            assigned_teacher[idx] = to_tid
+
+        def find_reassignment_path(task_idx, candidate_pool, allow_dept_pool=False):
+            hours = core_tasks[task_idx]['hours']
+            sorted_cands = sorted(candidate_pool, key=lambda t: (util_ratio(t.teacher_id), teacher_load[t.teacher_id]))
+
+            # Direct placement without moving existing tasks
+            for t in sorted_cands:
+                if can_fit(t.teacher_id, hours):
+                    return t.teacher_id, []
+
+            # BFS augmenting path to shift existing tasks to under-utilized teachers
+            queue = deque()
+            parent = {}
+            for t in sorted_cands:
+                parent[t.teacher_id] = None
+                queue.append(t.teacher_id)
+
+            while queue:
+                u_tid = queue.popleft()
+                for existing_idx in teacher_tasks[u_tid]:
+                    existing_task = core_tasks[existing_idx]
+                    th = existing_task['hours']
+                    if teacher_load[u_tid] - th + hours > self._teacher_strict_cap(all_teachers[u_tid]):
+                        continue
+                    next_pool = existing_task['dept_pool'] if (allow_dept_pool or existing_task['used_dept_fallback']) else existing_task['mapped']
+                    for v in sorted(next_pool, key=lambda t: util_ratio(t.teacher_id)):
+                        v_tid = v.teacher_id
+                        if v_tid == u_tid:
+                            continue
+                        if can_fit(v_tid, th):
+                            path = [(existing_idx, u_tid, v_tid)]
+                            cur = u_tid
+                            while parent[cur] is not None:
+                                prev_idx, prev_u = parent[cur]
+                                path.append((prev_idx, prev_u, cur))
+                                cur = prev_u
+                            path.reverse()
+                            return cur, path
+                        if v_tid not in parent and th <= hours:
+                            parent[v_tid] = (existing_idx, u_tid)
+                            queue.append(v_tid)
+            return None, []
+
+        for idx, task in enumerate(core_tasks):
+            target_tid, path = find_reassignment_path(idx, task['mapped'], allow_dept_pool=False)
+            if target_tid is None:
+                # Mapped teachers are all at capacity; borrow an under-utilized teacher in the same department
+                # rather than overloading mapped teachers beyond 100%.
+                target_tid, path = find_reassignment_path(idx, task['dept_pool'], allow_dept_pool=True)
+                if target_tid is not None:
+                    task['used_dept_fallback'] = True
+
+            if target_tid is not None:
+                for move_idx, u_tid, v_tid in path:
+                    move_task(move_idx, u_tid, v_tid)
+                assign_task(idx, target_tid)
+            else:
+                # Extreme fallback only if total department capacity is genuinely exhausted
+                fallback_pool = task['dept_pool'] or task['mapped']
+                best_t = min(fallback_pool, key=lambda t: (util_ratio(t.teacher_id, task['hours']), teacher_load[t.teacher_id]))
+                assign_task(idx, best_t.teacher_id)
+
+        for idx, task in enumerate(core_tasks):
+            tid = assigned_teacher[idx]
+            self.teacher_assignments[(task['course'].course_id, task['section'].class_id)] = all_teachers[tid]
 
     def _build_session_tasks(self, sections):
         tasks = []
