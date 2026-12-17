@@ -174,28 +174,49 @@ class TimetableScheduler:
             self.schedule.save()
             raise e
 
+    @staticmethod
+    def _teacher_strict_cap(teacher):
+        """Return max weekly hours keeping utilization strictly below 100%."""
+        if teacher.max_hours_per_week <= 1:
+            return 0
+        return min(teacher.max_hours_per_week - 1, 40)
+
     def _preallocate_teachers(self, sections):
         from collections import defaultdict
         teacher_load = defaultdict(int)
+        self._tracked_projects = set()
         
         # 1. PRE-CALCULATE ELECTIVES
-        electives = Course.objects.filter(is_elective=True, semester=self.schedule.semester, is_schedulable=True).exclude(elective_group__isnull=True)
+        electives = Course.objects.filter(
+            is_elective=True,
+            semester=self.schedule.semester,
+            is_schedulable=True,
+        ).exclude(elective_group__isnull=True)
         groups = defaultdict(list)
-        for e in electives: groups[e.elective_group].append(e)
+        for e in electives:
+            groups[e.elective_group].append(e)
         
         for g_name, courses in groups.items():
-            if not courses: continue
+            if not courses:
+                continue
             base_course = courses[0]
+            elec_slots = base_course.lectures + base_course.theory + base_course.practicals
+            if elec_slots == 0:
+                elec_slots = base_course.weekly_slots
             group_mappings = TeacherCourseMapping.objects.filter(course__in=courses).select_related('teacher')
             seen_teachers = set()
             for m in group_mappings:
                 if m.teacher.teacher_id not in seen_teachers:
-                    teacher_load[m.teacher.teacher_id] += base_course.weekly_slots
+                    teacher_load[m.teacher.teacher_id] += elec_slots
                     seen_teachers.add(m.teacher.teacher_id)
 
         # 2. PRE-CALCULATE PROJECTS
         for section in sections:
-            project_courses = Course.objects.filter(year=section.year, semester=self.schedule.semester, course_name__icontains="Project Phase")
+            project_courses = Course.objects.filter(
+                year=section.year,
+                semester=self.schedule.semester,
+                course_name__icontains="Project Phase",
+            )
             for pc in project_courses:
                 mappings = TeacherCourseMapping.objects.filter(course=pc, section=section).select_related('teacher')
                 if not mappings.exists():
@@ -205,12 +226,12 @@ class TimetableScheduler:
                     m = mappings.first()
                     self.teacher_assignments[(pc.course_id, section.class_id)] = m.teacher
                     tracking_key = f"proj_{pc.course_id}_{m.teacher.teacher_id}"
-                    if not hasattr(self, '_tracked_projects'): self._tracked_projects = set()
                     if tracking_key not in self._tracked_projects:
-                        teacher_load[m.teacher.teacher_id] += pc.weekly_slots
+                        proj_slots = pc.practicals if pc.practicals > 0 else pc.weekly_slots
+                        teacher_load[m.teacher.teacher_id] += proj_slots
                         self._tracked_projects.add(tracking_key)
 
-        # 3. CORE COURSES (Most Constrained First with Safety Net)
+        # 3. CORE COURSES (Most Constrained First with Strict <100% Cap)
         core_tasks = []
         for section in sections:
             courses = Course.objects.filter(year=section.year, semester=self.schedule.semester, is_elective=False).exclude(course_name__icontains="Project Phase")
@@ -228,13 +249,14 @@ class TimetableScheduler:
             course = task['course']
             section = task['section']
             mappings_list = task['mappings']
+            hours = max(course.weekly_slots, course.lectures + course.theory + course.practicals)
             selected = None
             
             mappings_list.sort(key=lambda m: teacher_load[m.teacher.teacher_id] / max(1.0, float(m.teacher.max_hours_per_week)))
             
             for m in mappings_list:
-                cap = min(m.teacher.max_hours_per_week, 40)
-                if teacher_load[m.teacher.teacher_id] + course.weekly_slots <= cap:
+                cap = self._teacher_strict_cap(m.teacher)
+                if teacher_load[m.teacher.teacher_id] + hours <= cap:
                     selected = m.teacher
                     break
             
@@ -244,7 +266,7 @@ class TimetableScheduler:
                 
             if selected:
                 self.teacher_assignments[(course.course_id, section.class_id)] = selected
-                teacher_load[selected.teacher_id] += course.weekly_slots
+                teacher_load[selected.teacher_id] += hours
 
     def _build_session_tasks(self, sections):
         tasks = []
