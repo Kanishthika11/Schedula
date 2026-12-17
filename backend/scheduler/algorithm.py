@@ -93,7 +93,9 @@ class TimetableScheduler:
 
             self._preallocate_teachers(sections)
             tasks = self._build_session_tasks(sections)
-            tasks.sort(key=lambda x: x['priority'])
+            # Place synchronized multi-teacher group tasks first (multi-slot blocks before single-slot)
+            # so single-section classes do not fragment slots needed across many teachers at once.
+            tasks.sort(key=lambda x: (0 if x.get('is_group') else 1, 0 if x['block_size'] > 1 else 1, x['priority']))
 
             self.MAX_ITERATIONS = 5000
             success = self._backtrack_place(tasks, 0, ts_by_day)
