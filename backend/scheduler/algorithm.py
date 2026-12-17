@@ -354,6 +354,29 @@ class TimetableScheduler:
                 best_t = min(fallback_pool, key=lambda t: (util_ratio(t.teacher_id, task['hours']), teacher_load[t.teacher_id]))
                 assign_task(idx, best_t.teacher_id)
 
+        # 4. POST-ALLOCATION LOAD BALANCING (smooth peak utilization while preserving <100% cap)
+        for _ in range(3):
+            improved = False
+            for idx, task in enumerate(core_tasks):
+                u_tid = assigned_teacher[idx]
+                u_util = util_ratio(u_tid)
+                pool = task['dept_pool'] if task['used_dept_fallback'] else task['mapped']
+                best_v = None
+                best_v_util = u_util
+                for v in pool:
+                    v_tid = v.teacher_id
+                    if v_tid == u_tid or not can_fit(v_tid, task['hours']):
+                        continue
+                    v_new_util = util_ratio(v_tid, task['hours'])
+                    if v_new_util + 1e-6 < best_v_util:
+                        best_v = v_tid
+                        best_v_util = v_new_util
+                if best_v is not None:
+                    move_task(idx, u_tid, best_v)
+                    improved = True
+            if not improved:
+                break
+
         for idx, task in enumerate(core_tasks):
             tid = assigned_teacher[idx]
             self.teacher_assignments[(task['course'].course_id, task['section'].class_id)] = all_teachers[tid]
