@@ -13,6 +13,7 @@
 // Import React hooks and Router tools
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { Calendar, Clock, Bell } from 'lucide-react';
 
 // Global Contexts and APIs
 import { useAuth } from '../../context/AuthContext';
@@ -190,7 +191,7 @@ function FacultyDashboard() {
                     <ul className="action-list" style={{ listStyle: 'none', padding: 0 }}>
                         <li style={{ marginBottom: '1rem' }}>
                             <Link to="/timetable" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit', padding: '0.875rem', background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-md)' }}>
-                                <span style={{ marginRight: '1rem', fontSize: '1.5rem' }}>📅</span>
+                                <span style={{ marginRight: '1rem', display: 'inline-flex', color: 'var(--primary)' }}><Calendar size={22} /></span>
                                 <div>
                                     <div style={{ fontWeight: '500' }}>My Timetable</div>
                                     <div style={{ fontSize: '0.8rem', color: '#666' }}>View your weekly schedule</div>
@@ -201,7 +202,7 @@ function FacultyDashboard() {
                         {/* Disabled Link mocking a future feature for subsequent Sprints */}
                         <li style={{ marginBottom: '1rem' }}>
                             <div style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit', padding: '0.875rem', background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-md)', opacity: 0.6, cursor: 'not-allowed' }}>
-                                <span style={{ marginRight: '1rem', fontSize: '1.5rem' }}>⏳</span>
+                                <span style={{ marginRight: '1rem', display: 'inline-flex', color: 'var(--text-muted)' }}><Clock size={22} /></span>
                                 <div>
                                     <div style={{ fontWeight: '500' }}>Update Availability</div>
                                     <div style={{ fontSize: '0.8rem', color: '#666' }}>Coming in Epic 2</div>
@@ -218,8 +219,8 @@ function FacultyDashboard() {
             <div className="card" style={{ marginTop: '2rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
                     
-                    <h2 className="card-title" style={{ margin: 0 }}>
-                        🔔 Recent Notifications
+                    <h2 className="card-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <Bell size={20} style={{ color: 'var(--primary)' }} /> Recent Notifications
                         
                         {/* Red unread badge. Only mounts if there are actual unread messages. */}
                         {unreadNotifs.length > 0 && (
@@ -290,7 +291,7 @@ function FacultyDashboard() {
                                     width: '10px',
                                     height: '10px',
                                     borderRadius: '50%',
-                                    background: n.is_read ? 'var(--text-muted)' : 'var(--primary, #4f46e5)',
+                                    background: n.is_read ? 'var(--text-muted)' : 'var(--primary)',
                                     flexShrink: 0,
                                     marginTop: '5px',
                                 }} />

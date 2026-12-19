@@ -10,6 +10,7 @@
  */
 
 import { useState, useEffect } from 'react';
+import { ArrowUpDown, ArrowUp, ArrowDown, CheckCircle2 } from 'lucide-react';
 import { teacherAPI, courseAPI, roomAPI, sectionAPI, teacherCourseMappingAPI, timeslotAPI } from '../services/api';
 
 function DataManagement() {
@@ -206,8 +207,10 @@ function DataManagement() {
     };
 
     const getSortIndicator = (key) => {
-        if (sortConfig.key !== key) return ' ⇅';
-        return sortConfig.direction === 'asc' ? ' ▲' : ' ▼';
+        if (sortConfig.key !== key) return <ArrowUpDown size={13} style={{ display: 'inline', verticalAlign: 'middle', marginLeft: '4px', opacity: 0.5 }} />;
+        return sortConfig.direction === 'asc'
+            ? <ArrowUp size={13} style={{ display: 'inline', verticalAlign: 'middle', marginLeft: '4px' }} />
+            : <ArrowDown size={13} style={{ display: 'inline', verticalAlign: 'middle', marginLeft: '4px' }} />;
     };
 
     const getActiveAPI = () => {
@@ -1064,8 +1067,8 @@ function DataManagement() {
                         )}
 
                         {csvData.length > 0 && (
-                            <div style={{ marginBottom: '1rem', padding: '1rem', background: '#efe', border: '1px solid #cfc', borderRadius: '4px', color: '#060' }}>
-                                ✓ Valid CSV with {csvData.length} records ready to import
+                            <div style={{ marginBottom: '1rem', padding: '1rem', background: '#efe', border: '1px solid #cfc', borderRadius: '4px', color: '#060', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <CheckCircle2 size={16} /> Valid CSV with {csvData.length} records ready to import
                             </div>
                         )}
 

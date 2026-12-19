@@ -6,6 +6,7 @@
  */
 
 import { useState, useEffect } from 'react';
+import { CheckCircle2, XCircle, Archive, AlertTriangle, Trash2 } from 'lucide-react';
 import { systemAPI } from '../services/api';
 
 function SystemHealth() {
@@ -127,7 +128,7 @@ function SystemHealth() {
                     alignItems: 'center',
                     gap: '0.5rem',
                 }}>
-                    ✓ {successMsg}
+                    <CheckCircle2 size={18} /> {successMsg}
                 </div>
             )}
 
@@ -144,7 +145,7 @@ function SystemHealth() {
                     alignItems: 'center',
                     gap: '0.5rem',
                 }}>
-                    ✕ {error}
+                    <XCircle size={18} /> {error}
                 </div>
             )}
 
@@ -276,7 +277,9 @@ function SystemHealth() {
                                 padding: '3rem 1rem',
                                 color: 'var(--text-muted)',
                             }}>
-                                <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}>📦</div>
+                                <div style={{ marginBottom: '0.75rem', display: 'flex', justifyContent: 'center' }}>
+                                    <Archive size={40} strokeWidth={1.5} style={{ opacity: 0.6 }} />
+                                </div>
                                 <p style={{ margin: 0, fontSize: '1rem', fontWeight: 500 }}>No backups yet</p>
                                 <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem' }}>
                                     Click "Backup Now" to create your first backup.
@@ -409,7 +412,9 @@ function SystemHealth() {
                         boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
                     }}>
                         <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
-                            <div style={{ fontSize: '2.5rem' }}>⚠️</div>
+                            <div style={{ display: 'flex', justifyContent: 'center' }}>
+                                <AlertTriangle size={38} color="#f59e0b" />
+                            </div>
                             <h3 style={{ margin: '0.5rem 0 0', fontSize: '1.15rem', color: 'var(--text-primary)' }}>
                                 Confirm Database Restore
                             </h3>
@@ -487,7 +492,9 @@ function SystemHealth() {
                         boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
                     }}>
                         <div style={{ textAlign: 'center', marginBottom: '1rem' }}>
-                            <div style={{ fontSize: '2rem' }}>🗑️</div>
+                            <div style={{ display: 'flex', justifyContent: 'center' }}>
+                                <Trash2 size={32} color="#dc2626" />
+                            </div>
                             <h3 style={{ margin: '0.5rem 0 0', fontSize: '1.1rem', color: 'var(--text-primary)' }}>
                                 Delete Backup?
                             </h3>

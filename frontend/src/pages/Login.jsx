@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 
 // Import SVG icons from lucide-react for UI elements
-import { User, Lock, Loader2, ArrowRight, LayoutGrid, Chrome, CheckCircle2 } from 'lucide-react';
+import { User, Lock, Loader2, ArrowRight, LayoutGrid, Chrome, CheckCircle2, AlertTriangle } from 'lucide-react';
 
 // Import Google's official React wrapper for the One Tap and standard OAuth flow
 import { GoogleLogin } from '@react-oauth/google';
@@ -235,7 +235,7 @@ const Login = () => {
                     {/* Display API/Validation errors clearly at the top of the form */}
                     {error && (
                         <div className="error-alert">
-                            <span>⚠️</span> {error}
+                            <AlertTriangle size={18} style={{ flexShrink: 0 }} /> {error}
                         </div>
                     )}
 

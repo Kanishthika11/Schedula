@@ -11,6 +11,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { Search } from 'lucide-react';
 import { teacherAPI, courseAPI } from '../services/api';
 
 const ELECTIVE_COLORS = {
@@ -120,7 +121,7 @@ export default function FacultyMapping() {
                             fontWeight: 600,
                             fontSize: '0.875rem',
                             cursor: 'pointer',
-                            boxShadow: activeTab === tab.id ? '0 4px 12px rgba(124, 58, 237, 0.3)' : 'none',
+                            boxShadow: activeTab === tab.id ? '0 4px 12px rgba(164, 18, 63, 0.3)' : 'none',
                             transition: 'all 0.2s ease',
                         }}
                     >
@@ -253,14 +254,15 @@ export default function FacultyMapping() {
                     {/* ── Tab 2: Course Lookup ───────────────────────────────────────── */}
                     {activeTab === 'course-lookup' && (
                         <div>
-                            <div style={{ marginBottom: '1.25rem' }}>
+                            <div style={{ marginBottom: '1.25rem', position: 'relative', maxWidth: 480 }}>
+                                <Search size={16} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
                                 <input
                                     type="text"
                                     className="filter-select"
-                                    placeholder="🔍 Search by course name or code..."
+                                    placeholder="Search by course name or code..."
                                     value={searchQuery}
                                     onChange={e => setSearchQuery(e.target.value)}
-                                    style={{ width: '100%', maxWidth: 480, fontSize: '0.95rem', padding: '0.75rem 1rem' }}
+                                    style={{ width: '100%', fontSize: '0.95rem', padding: '0.75rem 1rem 0.75rem 2.5rem' }}
                                 />
                             </div>
 
@@ -307,10 +309,10 @@ export default function FacultyMapping() {
                                                             )}
                                                             {(() => {
                                                                 if (c.is_project || c.course_name?.toLowerCase().includes('project phase')) {
-                                                                    return <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#7c3aed', textTransform: 'uppercase' }}>Project</span>;
+                                                                    return <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--primary)', textTransform: 'uppercase' }}>Project</span>;
                                                                 }
                                                                 if (c.is_adm || c.course_id?.toUpperCase().includes('AVP')) {
-                                                                    return <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#6366f1', textTransform: 'uppercase' }}>AVP</span>;
+                                                                    return <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#d97706', textTransform: 'uppercase' }}>AVP</span>;
                                                                 }
                                                                 if (c.is_elective) {
                                                                     const g = c.elective_group || '';
@@ -338,14 +340,15 @@ export default function FacultyMapping() {
                     {/* ── Tab 3: Sections by Faculty ─────────────────────────────────── */}
                     {activeTab === 'section-handling' && (
                         <div>
-                            <div style={{ marginBottom: '1rem' }}>
+                            <div style={{ marginBottom: '1rem', position: 'relative', maxWidth: 360 }}>
+                                <Search size={16} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
                                 <input
                                     type="text"
                                     className="filter-select"
-                                    placeholder="🔍 Search faculty name..."
+                                    placeholder="Search faculty name..."
                                     value={searchQuery}
                                     onChange={e => setSearchQuery(e.target.value)}
-                                    style={{ width: '100%', maxWidth: 360, padding: '0.65rem 1rem' }}
+                                    style={{ width: '100%', padding: '0.65rem 1rem 0.65rem 2.5rem' }}
                                 />
                             </div>
 
