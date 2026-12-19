@@ -12,7 +12,7 @@ services:
       python manage.py migrate
       python manage.py migrate --database=audit_db
       python manage.py ensure_audit_table
-      python manage.py shell -c "import os; from core.models import User; pw = os.environ.get('ADMIN_INITIAL_PASSWORD'); pw and not User.objects.filter(username='admin').exists() and User.objects.create_superuser('admin', os.environ.get('ADMIN_INITIAL_EMAIL', 'admin@example.com'), pw, role='ADMIN')"
+      python manage.py ensure_admin
       python manage.py shell -c "from core.models import Course; from django.core.management import call_command; Course.objects.exists() or call_command('import_data')"
     startCommand: cd backend && gunicorn timetable_project.wsgi:application --bind 0.0.0.0:$PORT
     envVars:
