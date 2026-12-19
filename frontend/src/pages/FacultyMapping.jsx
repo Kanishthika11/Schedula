@@ -12,7 +12,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Search } from 'lucide-react';
-import { teacherAPI, courseAPI } from '../services/api';
+import { teacherAPI, courseAPI, teacherCourseMappingAPI, scheduleAPI, schedulerAPI } from '../services/api';
 import SearchableSelect from '../components/SearchableSelect';
 
 const ELECTIVE_COLORS = {
@@ -43,6 +43,11 @@ export default function FacultyMapping() {
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedFaculty, setSelectedFaculty] = useState('');
+    const [schedules, setSchedules] = useState([]);
+    const [selectedSchedule, setSelectedSchedule] = useState('');
+    const [workloadMap, setWorkloadMap] = useState({});
+    const [scheduledCoursesMap, setScheduledCoursesMap] = useState({});
+    const [workloadLoading, setWorkloadLoading] = useState(false);
 
     const [mappings, setMappings] = useState([]);
 
@@ -50,19 +55,88 @@ export default function FacultyMapping() {
         loadData();
     }, []);
 
+    useEffect(() => {
+        if (!selectedSchedule) {
+            setWorkloadMap({});
+            setScheduledCoursesMap({});
+            return;
+        }
+        loadScheduleDetails(selectedSchedule);
+    }, [selectedSchedule]);
+
+    const loadScheduleDetails = async (scheduleId) => {
+        setWorkloadLoading(true);
+        try {
+            const [workloadRes, entriesRes] = await Promise.all([
+                schedulerAPI.getWorkload(scheduleId),
+                scheduleAPI.getEntries(scheduleId).catch(() => ({ data: [] })),
+            ]);
+
+            const items = workloadRes.data?.results || workloadRes.data || [];
+            const nextWorkload = {};
+            items.forEach(item => {
+                nextWorkload[item.teacher_id] = item;
+            });
+            setWorkloadMap(nextWorkload);
+
+            const entries = entriesRes.data?.results || entriesRes.data || [];
+            const byTeacher = {};
+            entries.forEach(entry => {
+                const tid = entry.teacher;
+                if (!tid) return;
+                if (!byTeacher[tid]) byTeacher[tid] = {};
+                const cid = entry.course_code || entry.course;
+                const sec = entry.section_name || entry.section || '';
+                const key = `${cid}__${sec}`;
+                if (!byTeacher[tid][key]) {
+                    byTeacher[tid][key] = {
+                        course_id: cid,
+                        course_name: entry.course_name || cid,
+                        section_name: sec,
+                        elective_group: entry.elective_group,
+                        slots: new Set(),
+                    };
+                }
+                if (entry.timeslot) {
+                    byTeacher[tid][key].slots.add(entry.timeslot);
+                }
+            });
+
+            const nextCoursesMap = {};
+            Object.entries(byTeacher).forEach(([tid, courseObj]) => {
+                nextCoursesMap[tid] = Object.values(courseObj).map(c => ({
+                    ...c,
+                    hours: c.slots.size,
+                }));
+            });
+            setScheduledCoursesMap(nextCoursesMap);
+        } catch (err) {
+            console.error('Error loading workload analytics:', err);
+            setWorkloadMap({});
+            setScheduledCoursesMap({});
+        } finally {
+            setWorkloadLoading(false);
+        }
+    };
+
     const loadData = async () => {
         setLoading(true);
         try {
-            // Import teacherCourseMappingAPI locally to avoid lint issues if not at top-level
-            const { teacherCourseMappingAPI } = await import('../services/api');
-            const [teachersRes, coursesRes, mappingsRes] = await Promise.all([
+            const [teachersRes, coursesRes, mappingsRes, schedulesRes] = await Promise.all([
                 teacherAPI.getAll(),
                 courseAPI.getAll(),
-                teacherCourseMappingAPI.getAll()
+                teacherCourseMappingAPI.getAll(),
+                scheduleAPI.getAll().catch(() => ({ data: [] })),
             ]);
             setTeachers(teachersRes.data?.results || teachersRes.data || []);
             setCourses(coursesRes.data?.results || coursesRes.data || []);
             setMappings(mappingsRes.data?.results || mappingsRes.data || []);
+
+            const loadedSchedules = schedulesRes.data?.results || schedulesRes.data || [];
+            setSchedules(loadedSchedules);
+            if (loadedSchedules.length > 0) {
+                setSelectedSchedule(loadedSchedules[0].schedule_id);
+            }
         } catch (err) {
             console.error('Error loading faculty mapping data:', err);
         } finally {
