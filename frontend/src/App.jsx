@@ -34,6 +34,7 @@ import TeacherRequests from './pages/TeacherRequests';
 import SystemHealth from './pages/SystemHealth';
 import Login from './pages/Login';
 import FacultyMapping from './pages/FacultyMapping';
+import PartialSchedules from './pages/PartialSchedules';
 
 // ==========================================
 // IMPORT CONTEXT PROVIDERS & HOCs
@@ -119,6 +120,11 @@ const MainLayout = ({ children }) => {
                   </Link>
                 </li>
                 <li className="nav-item">
+                  <Link to="/partial-schedules" className="nav-link">
+                    Partial Timetables
+                  </Link>
+                </li>
+                <li className="nav-item">
                   <Link to="/analytics" className="nav-link">
                     Analytics
                   </Link>
@@ -165,6 +171,11 @@ const MainLayout = ({ children }) => {
                 <li className="nav-item">
                   <Link to="/timetable" className="nav-link">
                     View Timetable
+                  </Link>
+                </li>
+                <li className="nav-item">
+                  <Link to="/partial-schedules" className="nav-link">
+                    Partial Timetables
                   </Link>
                 </li>
                 <li className="nav-item">
@@ -370,6 +381,12 @@ function App() {
               <Route path="/system-health" element={
                 <ProtectedRoute roles={['ADMIN']}>
                   <MainLayout><SystemHealth /></MainLayout>
+                </ProtectedRoute>
+              } />
+
+              <Route path="/partial-schedules" element={
+                <ProtectedRoute roles={['ADMIN', 'HOD']}>
+                  <MainLayout><PartialSchedules /></MainLayout>
                 </ProtectedRoute>
               } />
 

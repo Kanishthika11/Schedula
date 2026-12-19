@@ -14,6 +14,7 @@
 // Import React hooks and Router components
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 
 // Import centralized API service functions to talk to the Django backend
 import { scheduleAPI, teacherAPI, courseAPI, roomAPI, sectionAPI, systemAPI } from '../../services/api';
@@ -30,6 +31,7 @@ function AdminDashboard() {
         rooms: 0,
         sections: 0,
         schedules: 0,
+        partialSchedules: 0,
     });
     
     // Loading state for the initial data fetch
@@ -63,6 +65,11 @@ function AdminDashboard() {
                 scheduleAPI.getAll(),
             ]);
 
+            const scheduleList = schedules.data.results || schedules.data || [];
+            const partialCount = Array.isArray(scheduleList)
+                ? scheduleList.filter((s) => s.status === 'PARTIAL').length
+                : 0;
+
             // Update the state with the lengths of the returned arrays.
             // It safely checks for .results (if paginated) or .data (if flat array)
             setStats({
@@ -70,7 +77,8 @@ function AdminDashboard() {
                 courses: courses.data.results?.length || courses.data.length || 0,
                 rooms: rooms.data.results?.length || rooms.data.length || 0,
                 sections: sections.data.results?.length || sections.data.length || 0,
-                schedules: schedules.data.results?.length || schedules.data.length || 0,
+                schedules: scheduleList.length || 0,
+                partialSchedules: partialCount,
             });
         } catch (error) {
             console.error('Error loading stats:', error);
@@ -153,6 +161,10 @@ function AdminDashboard() {
                     <div className="stat-label">Generated Schedules</div>
                     <div className="stat-value">{stats.schedules}</div>
                 </div>
+                <Link to="/partial-schedules" className="stat-card" style={{ textDecoration: 'none', color: 'inherit' }}>
+                    <div className="stat-label">Partial Timetables</div>
+                    <div className="stat-value">{stats.partialSchedules}</div>
+                </Link>
             </div>
 
             {/* 
@@ -184,6 +196,10 @@ function AdminDashboard() {
                     <Link to="/change-requests" className="action-card">
                         <h3>Change Requests</h3>
                         <p>Review requests from HODs.</p>
+                    </Link>
+                    <Link to="/partial-schedules" className="action-card">
+                        <h3>Partial Timetables</h3>
+                        <p>Inspect unallocated courses, causes, and probable allocations.</p>
                     </Link>
                 </div>
             </div>
@@ -256,10 +272,10 @@ function AdminDashboard() {
                             <button
                                 onClick={() => { setShowResetModal(false); setConfirmText(''); }}
                                 className="btn btn-secondary"
-                                style={{ padding: '0.5rem 1rem', fontSize: '0.9rem' }}
+                                style={{ padding: '0.5rem 1rem', fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
                                 disabled={resetting}
                             >
-                                Cancel
+                                <ArrowLeft size={15} /> Back
                             </button>
                             {/* Execute Request Button. Disabled until text matches precisely. */}
                             <button
