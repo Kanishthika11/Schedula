@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, Search, X } from 'lucide-react';
 
 /**
@@ -21,14 +22,28 @@ function SearchableSelect({
 }) {
     const [isOpen, setIsOpen] = useState(false);
     const [searchText, setSearchText] = useState('');
+    const [menuPos, setMenuPos] = useState(null);
     const containerRef = useRef(null);
+    const dropdownRef = useRef(null);
     const inputRef = useRef(null);
 
     const selectedOption = options.find((opt) => String(opt.value) === String(value));
 
+    const updatePosition = useCallback(() => {
+        if (!containerRef.current) return;
+        const rect = containerRef.current.getBoundingClientRect();
+        setMenuPos({
+            top: rect.bottom + 4,
+            left: rect.left,
+            width: rect.width,
+        });
+    }, []);
+
     useEffect(() => {
         const handleClickOutside = (event) => {
-            if (containerRef.current && !containerRef.current.contains(event.target)) {
+            const insideTrigger = containerRef.current && containerRef.current.contains(event.target);
+            const insideMenu = dropdownRef.current && dropdownRef.current.contains(event.target);
+            if (!insideTrigger && !insideMenu) {
                 setIsOpen(false);
                 setSearchText('');
             }
@@ -36,6 +51,17 @@ function SearchableSelect({
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        updatePosition();
+        window.addEventListener('resize', updatePosition);
+        window.addEventListener('scroll', updatePosition, true);
+        return () => {
+            window.removeEventListener('resize', updatePosition);
+            window.removeEventListener('scroll', updatePosition, true);
+        };
+    }, [isOpen, updatePosition]);
 
     const normalizedQuery = searchText.trim().toLowerCase();
     const filteredOptions = normalizedQuery
@@ -171,20 +197,21 @@ function SearchableSelect({
                 </button>
             </div>
 
-            {isOpen && (
+            {isOpen && menuPos && createPortal(
                 <div
+                    ref={dropdownRef}
                     style={{
-                        position: 'absolute',
-                        top: 'calc(100% + 4px)',
-                        left: 0,
-                        right: 0,
+                        position: 'fixed',
+                        top: `${menuPos.top}px`,
+                        left: `${menuPos.left}px`,
+                        width: `${menuPos.width}px`,
                         maxHeight: '240px',
                         overflowY: 'auto',
                         background: 'var(--card-bg, #ffffff)',
                         border: '1px solid var(--border)',
                         borderRadius: 'var(--radius-md, 8px)',
                         boxShadow: 'var(--shadow-lg)',
-                        zIndex: 1200,
+                        zIndex: 3000,
                     }}
                 >
                     {emptyLabel && !normalizedQuery && (
@@ -242,7 +269,8 @@ function SearchableSelect({
                             );
                         })
                     )}
-                </div>
+                </div>,
+                document.body
             )}
         </div>
     );
