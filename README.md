@@ -11,6 +11,7 @@
 
 ## Table of Contents
 
+- [Live Demo](#live-demo)
 - [Features](#features)
 - [Tech Stack](#tech-stack)
 - [System Architecture](#system-architecture)
@@ -21,6 +22,19 @@
 - [Testing](#testing)
 - [Deployment](#deployment)
 - [Project Background](#project-background)
+
+---
+
+## Live Demo
+
+| Component | URL | Hosting |
+| :--- | :--- | :--- |
+| **Web Application** | https://schedula-ivory.vercel.app | Vercel |
+| **REST API** | https://timetable-backend-k1d1.onrender.com/api | Render |
+
+- **Faculty Demo Login:** Username `T001` (or `T002`–`T086`), Password `faculty123`
+- **Admin Access:** Configured securely via `ADMIN_INITIAL_PASSWORD` in Render environment settings
+- **Cold-Start Note:** The backend runs on Render's free tier and spins down during inactivity, so the first API request after idle periods may take ~30–60 seconds to wake up.
 
 ---
 
@@ -217,7 +231,7 @@ Schedula/
 ├── backend/
 │   ├── accounts/                     # User model, RBAC permissions, JWT & Google OAuth views
 │   ├── core/                         # Core academic models, rollover, backups, notifications, seed commands
-│   │   └── management/commands/      # import_data, create_admin, setup_admin, backup_db, etc.
+│   │   └── management/commands/      # import_data, ensure_admin, ensure_audit_table, backup_db, etc.
 │   ├── scheduler/                    # Scheduling API, constraint engine, solver & diagnostics
 │   │   ├── algorithm.py              # Backtracking / heuristic timetable generator (<100% teacher cap)
 │   │   ├── constraints.py            # Clash, break, lab window & continuous-hours validation
@@ -253,7 +267,8 @@ Schedula/
 │   │   ├── __tests__/                # Vitest + RTL tests (App.test.jsx, PartialSchedules.test.jsx)
 │   │   ├── App.jsx                   # Sidebar navigation, Light/Dark theme & routes
 │   │   └── index.css                 # Amrita Crimson design system & shared UI styles
-│   └── package.json
+│   ├── package.json
+│   └── vercel.json                   # Vercel standalone frontend build & SPA rewrite config
 ├── Datasets/                         # Seed CSV datasets for teachers, courses, rooms, sections & timeslots
 ├── docs/                             # Detailed API, Auth & Database markdown guides
 ├── .github/workflows/                # CI workflows
@@ -266,8 +281,8 @@ Schedula/
 
 ## Testing
 
-### Backend (`pytest` — 74 Tests)
-The backend suite covers scheduler APIs, constraint validation, models, notifications, semester rollover, `< 100%` allocation algorithm rules, RBAC permissions, CSV data ingestion, HOD-Admin workflows, and Partial Timetables diagnostics (`tests/test_partial_diagnostics.py`).
+### Backend (`pytest` — 75 Tests)
+The backend suite covers scheduler APIs, constraint validation, models, notifications, semester rollover, `< 100%` allocation algorithm rules, RBAC permissions, CSV data ingestion, HOD-Admin workflows, deployment admin bootstrap (`tests/test_ensure_admin.py`), and Partial Timetables diagnostics (`tests/test_partial_diagnostics.py`).
 
 ```bash
 cd backend
@@ -294,8 +309,8 @@ npm run test -- --run   # Requires Node.js >= 20.19 (for jsdom v28)
 ---
 
 ## Deployment
-- **Backend ([render.yaml](render.yaml))**: Provisions the Django + Gunicorn web service alongside managed PostgreSQL databases (`DATABASE_URL` and `AUDIT_DATABASE_URL`), runs `collectstatic`, migrates both `default` and `audit_db`, and starts the WSGI server.
-- **Frontend ([vercel.json](vercel.json))**: Builds `frontend/dist` via Vite and configures SPA client-side route rewrites.
+- **Backend ([render.yaml](render.yaml))**: Provisions the Django + Gunicorn web service and a free PostgreSQL database (`timetable-db` shared by `DATABASE_URL` and `AUDIT_DATABASE_URL`), runs `collectstatic`, migrates `default` & `audit_db`, runs `ensure_audit_table` & `ensure_admin`, seeds initial `Datasets/` if empty (`import_data`), and enforces Vercel CORS via `CORS_ALLOWED_ORIGINS` and `CORS_ALLOWED_ORIGIN_REGEXES`.
+- **Frontend ([frontend/vercel.json](frontend/vercel.json) & [vercel.json](vercel.json))**: Builds `frontend/dist` via Vite with `VITE_API_URL` pointing to the Render API and configures SPA client-side route rewrites.
 
 ---
 
