@@ -3,6 +3,7 @@ services:
   - type: web
     name: timetable-backend
     runtime: python
+    plan: free
     region: oregon
     buildCommand: |
       cd backend
@@ -10,7 +11,8 @@ services:
       python manage.py collectstatic --noinput
       python manage.py migrate
       python manage.py migrate --database=audit_db
-      python manage.py shell -c "from django.contrib.auth import get_user_model; User = get_user_model(); User.objects.filter(username='admin').exists() or User.objects.create_superuser('admin', 'admin@example.com', 'admin123')"
+      python manage.py shell -c "import os; from core.models import User; pw = os.environ.get('ADMIN_INITIAL_PASSWORD'); pw and not User.objects.filter(username='admin').exists() and User.objects.create_superuser('admin', os.environ.get('ADMIN_INITIAL_EMAIL', 'admin@example.com'), pw, role='ADMIN')"
+      python manage.py shell -c "from core.models import Course; from django.core.management import call_command; Course.objects.exists() or call_command('import_data')"
     startCommand: cd backend && gunicorn timetable_project.wsgi:application --bind 0.0.0.0:$PORT
     envVars:
       - key: SECRET_KEY
@@ -29,6 +31,8 @@ services:
         value: ".onrender.com"
       - key: PYTHON_VERSION
         value: "3.12.3"
+      - key: ADMIN_INITIAL_PASSWORD
+        sync: false
 
 databases:
   - name: timetable-db

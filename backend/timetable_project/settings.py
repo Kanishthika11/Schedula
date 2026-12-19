@@ -212,9 +212,9 @@ EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 'm3amrita@gmail.com'
+EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
 EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
-DEFAULT_FROM_EMAIL = 'm3amrita+admin@gmail.com'
+DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='noreply@schedula.app')
 # Google OAuth Configuration
 # Get your Client ID from https://console.cloud.google.com/
 GOOGLE_CLIENT_ID = config('GOOGLE_CLIENT_ID', default='')
