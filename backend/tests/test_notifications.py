@@ -151,8 +151,13 @@ class TestNotificationModel:
         assert 'Test Notification' in str(notif)
 
     def test_notification_ordering(self, admin_user):
+        from datetime import timedelta
+        from django.utils import timezone
+
         n1 = Notification.objects.create(recipient=admin_user, title='First', message='msg')
         n2 = Notification.objects.create(recipient=admin_user, title='Second', message='msg')
+        # Ensure deterministic ordering even when Windows clock returns equal timestamps
+        Notification.objects.filter(id=n1.id).update(created_at=timezone.now() - timedelta(seconds=10))
         notifs = list(Notification.objects.filter(recipient=admin_user))
         assert notifs[0].id == n2.id  # newest first
 
