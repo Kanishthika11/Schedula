@@ -179,6 +179,10 @@ export const schedulerAPI = {
   moveEntry: (data) => api.post('/scheduler/move-entry', data),
   getStatus: (scheduleId) => api.get(`/scheduler/status/${scheduleId}/`),
   publish: (scheduleId) => api.post(`/scheduler/publish/${scheduleId}/`),
+  getPartialDiagnostics: (scheduleId = null) =>
+    api.get(scheduleId ? `/scheduler/partial-diagnostics?schedule_id=${scheduleId}` : '/scheduler/partial-diagnostics'),
+  applyPartialAllocation: (scheduleId, data) =>
+    api.post(`/scheduler/partial-diagnostics/${scheduleId}/allocate/`, data),
 };
 
 // System Health & Backup APIs
