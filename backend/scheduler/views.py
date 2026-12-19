@@ -677,3 +677,126 @@ def send_reminders(request):
         "message": f"Targeted reminder emails sent: {result_msg}" if targeted else f"Deadline reminder emails sent: {result_msg}",
         "targeted": targeted,
     })
+
+
+@api_view(['GET'])
+@permission_classes([IsHODOrAdmin])
+def get_partial_diagnostics(request):
+    """
+    Analyze a partially generated timetable (status='PARTIAL') and return:
+    - list of all PARTIAL schedules
+    - unallocated courses with root-cause reasons
+    - most probable conflict-free allocation plan (<100% teacher load cap)
+    - available faculty and available rooms per unallocated course
+    - non-project scheduled entries missing a room (TBA) and available rooms
+    """
+    from core.models import ConflictLog
+    from .diagnostics import analyze_partial_schedule
+
+    partial_qs = Schedule.objects.filter(status='PARTIAL').order_by('-created_at', '-schedule_id')
+    partial_list = []
+    for s in partial_qs:
+        partial_list.append({
+            "schedule_id": s.schedule_id,
+            "name": s.name,
+            "semester": s.semester,
+            "year": s.year,
+            "status": s.status,
+            "quality_score": s.quality_score,
+            "created_at": s.created_at.isoformat(),
+            "entry_count": s.entries.count(),
+            "conflict_count": ConflictLog.objects.filter(schedule=s, resolved=False).count(),
+        })
+
+    if not partial_list:
+        return Response({
+            "partial_schedules": [],
+            "schedule": None,
+            "summary": {
+                "unallocated_count": 0,
+                "total_missing_slots": 0,
+                "tba_room_count": 0,
+                "conflict_count": 0,
+            },
+            "unallocated_courses": [],
+            "tba_room_entries": [],
+        })
+
+    requested_id = request.query_params.get('schedule_id')
+    target_schedule = None
+    if requested_id:
+        try:
+            target_schedule = partial_qs.get(schedule_id=int(requested_id))
+        except (ValueError, Schedule.DoesNotExist):
+            return Response(
+                {"error": "Requested partially generated timetable was not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+    else:
+        target_schedule = partial_qs.first()
+
+    analysis = analyze_partial_schedule(target_schedule)
+    analysis["partial_schedules"] = partial_list
+    return Response(analysis)
+
+
+@api_view(['POST'])
+@permission_classes([IsHODOrAdmin])
+def apply_partial_allocation(request, schedule_id):
+    """
+    Apply a probable allocation for an unallocated course inside a PARTIAL schedule,
+    enforcing strict <100% teacher workload caps and zero timetable clashes.
+    """
+    from core.models import AuditLog
+    from .diagnostics import analyze_partial_schedule, apply_probable_allocation
+
+    try:
+        schedule = Schedule.objects.get(schedule_id=schedule_id)
+    except Schedule.DoesNotExist:
+        return Response({"error": "Schedule not found."}, status=status.HTTP_404_NOT_FOUND)
+
+    section_id = request.data.get("section_id")
+    course_id = request.data.get("course_id")
+    teacher_id = request.data.get("teacher_id")
+    allocations = request.data.get("allocations") or []
+
+    if not (section_id and course_id and teacher_id and allocations):
+        return Response(
+            {"error": "section_id, course_id, teacher_id, and allocations are required."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    try:
+        created_ids = apply_probable_allocation(
+            schedule=schedule,
+            section_id=section_id,
+            course_id=course_id,
+            teacher_id=teacher_id,
+            allocations=allocations,
+        )
+    except (ValueError, Section.DoesNotExist, Course.DoesNotExist, Teacher.DoesNotExist, TimeSlot.DoesNotExist, Room.DoesNotExist) as exc:
+        return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+    AuditLog.objects.using('audit_db').create(
+        user_name=request.user.username,
+        action='CREATE',
+        model_name='ScheduleEntry',
+        object_id=','.join(str(i) for i in created_ids),
+        details={
+            'action': 'apply_partial_allocation',
+            'schedule_id': schedule.schedule_id,
+            'section_id': section_id,
+            'course_id': course_id,
+            'teacher_id': teacher_id,
+            'slots_added': len(created_ids),
+        },
+    )
+
+    updated = analyze_partial_schedule(schedule)
+    return Response({
+        "success": True,
+        "created_count": len(created_ids),
+        "created_entry_ids": created_ids,
+        "message": f"Allocated {len(created_ids)} slot(s) for {course_id} ({section_id}).",
+        "analysis": updated,
+    })

@@ -20,4 +20,6 @@ urlpatterns = [
     path('publish/<int:schedule_id>/', views.publish_schedule, name='publish-schedule'),
     path('status/<int:schedule_id>/', views.get_schedule_status, name='schedule-status'),
     path('send-reminders/', views.send_reminders, name='send-reminders'),
+    path('partial-diagnostics', views.get_partial_diagnostics, name='partial-diagnostics'),
+    path('partial-diagnostics/<int:schedule_id>/allocate/', views.apply_partial_allocation, name='apply-partial-allocation'),
 ]
