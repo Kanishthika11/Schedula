@@ -7,9 +7,14 @@
  */
 
 import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Bell, BellOff } from 'lucide-react';
 import { notificationAPI } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
 function NotificationBell() {
+    const navigate = useNavigate();
+    const { user } = useAuth();
     const [notifications, setNotifications] = useState([]);
     const [unreadCount, setUnreadCount] = useState(0);
     const [isOpen, setIsOpen] = useState(false);
@@ -85,6 +90,43 @@ function NotificationBell() {
         }
     };
 
+    const getNotificationRoute = (notification) => {
+        const title = (notification.title || '').toLowerCase();
+        const message = notification.message || '';
+        const isChangeRequestNotif =
+            title.includes('change request') ||
+            title.includes('swap') ||
+            message.toLowerCase().includes('submitted a');
+
+        if (isChangeRequestNotif) {
+            if (user?.role === 'ADMIN') {
+                const match = message.match(/for\s+(?:ScheduleEntry|Teacher)\s+([^\s.]+)/i);
+                const target = match?.[1];
+                if (target && target !== '(New)') {
+                    return `/change-requests?target=${encodeURIComponent(target)}`;
+                }
+                return '/change-requests';
+            }
+            if (user?.role === 'HOD') {
+                return title.includes('swap approved') ? '/timetable' : '/teacher-requests';
+            }
+        }
+
+        if (title.includes('timetable') || notification.schedule) {
+            return '/timetable';
+        }
+
+        return user?.role === 'ADMIN' ? '/change-requests' : '/dashboard';
+    };
+
+    const handleNotificationClick = async (notification) => {
+        if (!notification.is_read) {
+            await handleMarkRead(notification.id);
+        }
+        setIsOpen(false);
+        navigate(getNotificationRoute(notification));
+    };
+
     const timeAgo = (dateStr) => {
         const now = new Date();
         const date = new Date(dateStr);
@@ -116,7 +158,7 @@ function NotificationBell() {
                 onMouseLeave={(e) => e.target.style.background = 'none'}
                 title="Notifications"
             >
-                🔔
+                <Bell size={20} strokeWidth={2} />
                 {unreadCount > 0 && (
                     <span style={{
                         position: 'absolute',
@@ -199,7 +241,9 @@ function NotificationBell() {
                         </div>
                     ) : notifications.length === 0 ? (
                         <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
-                            <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>🔕</div>
+                            <div style={{ marginBottom: '0.5rem', display: 'flex', justifyContent: 'center' }}>
+                                <BellOff size={28} strokeWidth={1.75} style={{ opacity: 0.6 }} />
+                            </div>
                             No notifications yet
                         </div>
                     ) : (
@@ -207,11 +251,11 @@ function NotificationBell() {
                             {notifications.map(n => (
                                 <div
                                     key={n.id}
-                                    onClick={() => !n.is_read && handleMarkRead(n.id)}
+                                    onClick={() => handleNotificationClick(n)}
                                     style={{
                                         padding: '12px 16px',
                                         borderBottom: '1px solid var(--border-color, #e2e8f0)',
-                                        cursor: n.is_read ? 'default' : 'pointer',
+                                        cursor: 'pointer',
                                         background: n.is_read ? 'transparent' : 'var(--bg-secondary, #f7fafc)',
                                         transition: 'background 0.2s',
                                         display: 'flex',
@@ -219,7 +263,7 @@ function NotificationBell() {
                                         alignItems: 'flex-start',
                                     }}
                                     onMouseEnter={(e) => {
-                                        if (!n.is_read) e.currentTarget.style.background = 'var(--bg-tertiary)';
+                                        e.currentTarget.style.background = 'var(--bg-tertiary)';
                                     }}
                                     onMouseLeave={(e) => {
                                         e.currentTarget.style.background = n.is_read ? 'transparent' : 'var(--bg-secondary, #f7fafc)';
@@ -230,7 +274,7 @@ function NotificationBell() {
                                         width: '8px',
                                         height: '8px',
                                         borderRadius: '50%',
-                                        background: n.is_read ? 'transparent' : 'var(--primary, #4f46e5)',
+                                        background: n.is_read ? 'transparent' : 'var(--primary)',
                                         flexShrink: 0,
                                         marginTop: '6px',
                                     }} />
