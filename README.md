@@ -1,6 +1,6 @@
 # SCHEDULA — Academic Timetable Scheduling System
 
-**SCHEDULA** is a full-stack academic timetable generation, conflict-resolution, diagnostics, and governance platform. Built with **React + Vite** on the frontend and **Django REST Framework** on the backend, it uses a constraint-satisfaction scheduling engine to allocate conflict-free lectures, tutorials, practical labs, project phases, and parallel electives while enforcing strict faculty workload limits (`< 100%` weekly capacity) and institutional policies.
+**SCHEDULA** is a full-stack academic timetable generation, conflict-resolution, diagnostics, and governance platform. Built with **React + Vite** on the frontend and **Django REST Framework** on the backend, it uses a constraint-satisfaction scheduling engine to allocate conflict-free lectures, tutorials, practical labs, project phases, and parallel electives while enforcing strict faculty workload limits and institutional policies.
 
 > More technical docs are available in [`/docs`](docs/):
 > - [API Documentation](docs/api.md)
