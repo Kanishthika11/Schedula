@@ -20,6 +20,7 @@
 - [Project Structure](#project-structure)
 - [Testing](#testing)
 - [Deployment](#deployment)
+- [Project Background](#project-background)
 
 ---
 
@@ -295,3 +296,11 @@ npm run test -- --run   # Requires Node.js >= 20.19 (for jsdom v28)
 ## Deployment
 - **Backend ([render.yaml](render.yaml))**: Provisions the Django + Gunicorn web service alongside managed PostgreSQL databases (`DATABASE_URL` and `AUDIT_DATABASE_URL`), runs `collectstatic`, migrates both `default` and `audit_db`, and starts the WSGI server.
 - **Frontend ([vercel.json](vercel.json))**: Builds `frontend/dist` via Vite and configures SPA client-side route rewrites.
+
+---
+
+## Project Background
+
+This project was initially developed as part of an academic team project for the Software Engineering course. Following its completion, I continued working on the application independently, making improvements, fixing existing issues, introducing additional features, and preparing it for deployment.
+
+This repository represents my independently maintained and enhanced version of the original academic project.
