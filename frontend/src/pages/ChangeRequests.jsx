@@ -6,7 +6,7 @@
 
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Check, X } from 'lucide-react';
+import { ArrowLeft, Check, X } from 'lucide-react';
 import { changeRequestAPI, teacherAPI, courseAPI, timeslotAPI } from '../services/api';
 
 const FIELD_LABELS = {
@@ -207,8 +207,25 @@ function ChangeRequests() {
             );
         }
 
+        if (req.change_type === 'DELETE' && !isCurrent) {
+            const fallback = req.current_data || {};
+            const tid = data.teacher_id || fallback.teacher_id || req.target_id;
+            const tname = data.teacher_name || fallback.teacher_name;
+            const email = data.email || fallback.email;
+            const dept = data.department || fallback.department;
+            return (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.92rem' }}>
+                    <div><strong>Requested Action:</strong> Remove {req.target_model || 'Teacher'}</div>
+                    {tid && <div><strong>Teacher ID:</strong> {tid}</div>}
+                    {tname && <div><strong>Teacher Name:</strong> {tname}</div>}
+                    {email && <div><strong>Email:</strong> {email}</div>}
+                    {dept && <div><strong>Department:</strong> {dept}</div>}
+                </div>
+            );
+        }
+
         const mappings = Array.isArray(data.mappings) ? data.mappings : null;
-        const scalarEntries = Object.entries(data).filter(([k]) => k !== 'mappings');
+        const scalarEntries = Object.entries(data).filter(([k, val]) => k !== 'mappings' && val !== '' && val !== null && val !== undefined);
 
         return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.92rem' }}>
@@ -373,7 +390,12 @@ function ChangeRequests() {
             {selectedRequest && (
                 <div className="modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
                     <div className="modal-content" style={{ background: 'var(--card-bg)', color: 'var(--text-primary)', padding: '2rem', borderRadius: '12px', maxWidth: '720px', maxHeight: '82vh', overflow: 'auto', width: '90%', border: '1px solid var(--card-border)' }}>
-                        <h2 style={{ marginBottom: '1rem' }}>Change Request Details</h2>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', gap: '1rem' }}>
+                            <h2 style={{ margin: 0 }}>Change Request Details</h2>
+                            <button type="button" onClick={closeDetailsModal} className="btn btn-secondary" style={{ padding: '0.45rem 0.85rem' }}>
+                                <ArrowLeft size={16} /> Back
+                            </button>
+                        </div>
 
                         <div style={{ marginBottom: '1rem', lineHeight: '1.7' }}>
                             <strong>Requested by:</strong> {selectedRequest.requested_by_name} ({selectedRequest.requested_by_department || 'N/A'})<br />
@@ -450,7 +472,7 @@ function ChangeRequests() {
                                 onClick={closeDetailsModal}
                                 className="btn btn-secondary"
                             >
-                                Close
+                                <ArrowLeft size={16} /> Back
                             </button>
                         </div>
                     </div>

@@ -5,8 +5,10 @@
  */
 
 import { useState, useEffect } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { teacherAPI, changeRequestAPI, courseAPI, sectionAPI, teacherCourseMappingAPI } from '../services/api';
+import SearchableSelect from '../components/SearchableSelect';
 
 function TeacherRequests() {
     const { user } = useAuth();
@@ -95,6 +97,13 @@ function TeacherRequests() {
     const handleDeleteRequest = (teacher) => {
         setFormMode('DELETE');
         setSelectedTeacher(teacher);
+        setFormData({
+            teacher_id: teacher.teacher_id,
+            teacher_name: teacher.teacher_name,
+            email: teacher.email,
+            department: teacher.department,
+            max_hours_per_week: teacher.max_hours_per_week,
+        });
         setMappings([]);
         setRequestNotes('');
         setShowForm(true);
@@ -132,19 +141,36 @@ function TeacherRequests() {
     };
 
     const submitRequest = async () => {
+        if (formMode === 'CREATE') {
+            if (!formData.teacher_id.trim() || !formData.teacher_name.trim() || !formData.email.trim()) {
+                alert('Please fill in Teacher ID, Name, and Email.');
+                return;
+            }
+        }
         try {
-            const requestData = {
-                target_model: 'Teacher',
-                target_id: formMode === 'CREATE' ? null : selectedTeacher.teacher_id,
-                change_type: formMode,
-                proposed_data: {
+            const proposedData = formMode === 'DELETE'
+                ? {
+                    action: 'Delete Teacher',
+                    teacher_id: selectedTeacher?.teacher_id,
+                    teacher_name: selectedTeacher?.teacher_name,
+                    email: selectedTeacher?.email,
+                    department: selectedTeacher?.department,
+                    max_hours_per_week: selectedTeacher?.max_hours_per_week,
+                }
+                : {
                     ...formData,
                     mappings: mappings.map(m => ({
                         course_id: m.course || m.course_id,
                         section_id: m.section || m.section_id || m.class_id,
                         preference_level: m.preference_level || 3
                     }))
-                },
+                };
+
+            const requestData = {
+                target_model: 'Teacher',
+                target_id: formMode === 'CREATE' ? null : selectedTeacher.teacher_id,
+                change_type: formMode,
+                proposed_data: proposedData,
                 current_data: formMode === 'CREATE' ? null : selectedTeacher,
                 request_notes: requestNotes,
             };
@@ -262,8 +288,13 @@ function TeacherRequests() {
             {/* Request Form Modal */}
             {showForm && (
                 <div className="modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-                    <div className="modal-content" style={{ background: 'white', padding: '2rem', borderRadius: '8px', maxWidth: '600px', width: '90%' }}>
-                        <h2>{formMode} Teacher Request</h2>
+                    <div className="modal-content" style={{ background: 'var(--card-bg)', color: 'var(--text-primary)', padding: '2rem', borderRadius: '12px', maxWidth: '640px', width: '90%', maxHeight: '85vh', overflowY: 'auto', border: '1px solid var(--card-border)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', gap: '1rem' }}>
+                            <h2 style={{ margin: 0 }}>{formMode} Teacher Request</h2>
+                            <button type="button" onClick={() => setShowForm(false)} className="btn btn-secondary" style={{ padding: '0.45rem 0.85rem' }}>
+                                <ArrowLeft size={16} /> Back
+                            </button>
+                        </div>
 
                         {formMode !== 'DELETE' ? (
                             <div>
@@ -274,7 +305,7 @@ function TeacherRequests() {
                                         value={formData.teacher_id}
                                         onChange={(e) => setFormData({ ...formData, teacher_id: e.target.value })}
                                         disabled={formMode === 'UPDATE'}
-                                        style={{ width: '100%', padding: '0.5rem', border: '1px solid #ddd', borderRadius: '4px' }}
+                                        style={{ width: '100%', padding: '0.55rem', border: '1px solid var(--border)', borderRadius: '6px', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}
                                     />
                                 </div>
                                 <div style={{ marginBottom: '1rem' }}>
@@ -283,7 +314,7 @@ function TeacherRequests() {
                                         type="text"
                                         value={formData.teacher_name}
                                         onChange={(e) => setFormData({ ...formData, teacher_name: e.target.value })}
-                                        style={{ width: '100%', padding: '0.5rem', border: '1px solid #ddd', borderRadius: '4px' }}
+                                        style={{ width: '100%', padding: '0.55rem', border: '1px solid var(--border)', borderRadius: '6px', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}
                                     />
                                 </div>
                                 <div style={{ marginBottom: '1rem' }}>
@@ -292,7 +323,7 @@ function TeacherRequests() {
                                         type="email"
                                         value={formData.email}
                                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                        style={{ width: '100%', padding: '0.5rem', border: '1px solid #ddd', borderRadius: '4px' }}
+                                        style={{ width: '100%', padding: '0.55rem', border: '1px solid var(--border)', borderRadius: '6px', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}
                                     />
                                 </div>
                                 <div style={{ marginBottom: '1rem' }}>
@@ -303,46 +334,42 @@ function TeacherRequests() {
                                         onChange={(e) => setFormData({ ...formData, max_hours_per_week: parseInt(e.target.value) })}
                                         min="0"
                                         max="40"
-                                        style={{ width: '100%', padding: '0.5rem', border: '1px solid #ddd', borderRadius: '4px' }}
+                                        style={{ width: '100%', padding: '0.55rem', border: '1px solid var(--border)', borderRadius: '6px', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}
                                     />
                                 </div>
 
-                                <div style={{ borderTop: '1px solid #eee', marginTop: '1.5rem', paddingTop: '1.5rem' }}>
+                                <div style={{ borderTop: '1px solid var(--border)', marginTop: '1.5rem', paddingTop: '1.5rem' }}>
                                     <h3 style={{ fontSize: '1.1rem', marginBottom: '1rem' }}>Course Assignments</h3>
 
-                                    <div style={{ background: '#f8f9fa', padding: '1rem', borderRadius: '4px', marginBottom: '1rem' }}>
+                                    <div style={{ background: 'var(--bg-tertiary)', padding: '1rem', borderRadius: '8px', marginBottom: '1rem', border: '1px solid var(--border)' }}>
                                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '0.5rem', alignItems: 'end' }}>
                                             <div>
                                                 <label style={{ display: 'block', fontSize: '0.8rem', marginBottom: '0.25rem' }}>Course</label>
-                                                <select
+                                                <SearchableSelect
                                                     value={newMapping.course_id}
-                                                    onChange={(e) => setNewMapping({ ...newMapping, course_id: e.target.value })}
-                                                    style={{ width: '100%', padding: '0.4rem', border: '1px solid #ddd', borderRadius: '4px' }}
-                                                >
-                                                    <option value="">Select Course</option>
-                                                    {courses.map(c => (
-                                                        <option key={c.course_id} value={c.course_id}>{c.course_id} - {c.course_name}</option>
-                                                    ))}
-                                                </select>
+                                                    onChange={(val) => setNewMapping({ ...newMapping, course_id: val })}
+                                                    emptyLabel="Select Course"
+                                                    placeholder="Search course..."
+                                                    options={courses.map(c => ({ value: c.course_id, label: `${c.course_id} - ${c.course_name}` }))}
+                                                    style={{ width: '100%', minWidth: 0 }}
+                                                />
                                             </div>
                                             <div>
                                                 <label style={{ display: 'block', fontSize: '0.8rem', marginBottom: '0.25rem' }}>Section</label>
-                                                <select
+                                                <SearchableSelect
                                                     value={newMapping.section_id}
-                                                    onChange={(e) => setNewMapping({ ...newMapping, section_id: e.target.value })}
-                                                    style={{ width: '100%', padding: '0.4rem', border: '1px solid #ddd', borderRadius: '4px' }}
-                                                >
-                                                    <option value="">Select Section</option>
-                                                    {sections.map(s => (
-                                                        <option key={s.class_id} value={s.class_id}>{s.class_id} (Yr {s.year})</option>
-                                                    ))}
-                                                </select>
+                                                    onChange={(val) => setNewMapping({ ...newMapping, section_id: val })}
+                                                    emptyLabel="Select Section"
+                                                    placeholder="Search section..."
+                                                    options={sections.map(s => ({ value: s.class_id, label: `${s.class_id} (Yr ${s.year})` }))}
+                                                    style={{ width: '100%', minWidth: 0 }}
+                                                />
                                             </div>
                                             <button
                                                 type="button"
                                                 onClick={addMapping}
                                                 className="btn btn-sm btn-primary"
-                                                style={{ height: '36px' }}
+                                                style={{ height: '38px' }}
                                             >
                                                 Add
                                             </button>
@@ -351,11 +378,11 @@ function TeacherRequests() {
 
                                     <div className="mapping-list">
                                         {mappings.length === 0 ? (
-                                            <p style={{ color: '#666', fontStyle: 'italic', fontSize: '0.9rem' }}>No courses assigned yet.</p>
+                                            <p style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.9rem' }}>No courses assigned yet.</p>
                                         ) : (
                                             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
                                                 <thead>
-                                                    <tr style={{ textAlign: 'left', borderBottom: '1px solid #ddd' }}>
+                                                    <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)' }}>
                                                         <th style={{ padding: '0.5rem' }}>Course</th>
                                                         <th style={{ padding: '0.5rem' }}>Section</th>
                                                         <th style={{ padding: '0.5rem' }}>Action</th>
@@ -363,13 +390,13 @@ function TeacherRequests() {
                                                 </thead>
                                                 <tbody>
                                                     {mappings.map((m, idx) => (
-                                                        <tr key={idx} style={{ borderBottom: '1px solid #eee' }}>
+                                                        <tr key={idx} style={{ borderBottom: '1px solid var(--border)' }}>
                                                             <td style={{ padding: '0.5rem' }}>{m.course}</td>
                                                             <td style={{ padding: '0.5rem' }}>{m.section_name || m.section}</td>
                                                             <td style={{ padding: '0.5rem' }}>
                                                                 <button
                                                                     onClick={() => removeMapping(idx)}
-                                                                    style={{ background: 'none', border: 'none', color: '#e74c3c', cursor: 'pointer', padding: 0 }}
+                                                                    style={{ background: 'none', border: 'none', color: 'var(--danger)', cursor: 'pointer', padding: 0 }}
                                                                 >
                                                                     Remove
                                                                 </button>
@@ -383,7 +410,7 @@ function TeacherRequests() {
                                 </div>
                             </div>
                         ) : (
-                            <div style={{ padding: '1rem', background: '#fff3cd', borderRadius: '4px', marginBottom: '1rem' }}>
+                            <div style={{ padding: '1rem', background: 'rgba(245, 158, 11, 0.14)', border: '1px solid rgba(245, 158, 11, 0.35)', borderRadius: '8px', marginBottom: '1rem' }}>
                                 <strong>Warning:</strong> You are requesting to delete teacher <strong>{selectedTeacher?.teacher_name}</strong> ({selectedTeacher?.teacher_id}).
                             </div>
                         )}
@@ -394,16 +421,16 @@ function TeacherRequests() {
                                 value={requestNotes}
                                 onChange={(e) => setRequestNotes(e.target.value)}
                                 placeholder="Explain why this change is needed..."
-                                style={{ width: '100%', padding: '0.5rem', border: '1px solid #ddd', borderRadius: '4px', minHeight: '80px' }}
+                                style={{ width: '100%', padding: '0.55rem', border: '1px solid var(--border)', borderRadius: '6px', minHeight: '80px', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}
                             />
                         </div>
 
                         <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
-                            <button onClick={submitRequest} className="btn btn-primary">
-                                Submit Request
+                            <button type="button" onClick={() => setShowForm(false)} className="btn btn-secondary">
+                                <ArrowLeft size={16} /> Back
                             </button>
-                            <button onClick={() => setShowForm(false)} className="btn btn-secondary">
-                                Cancel
+                            <button type="button" onClick={submitRequest} className="btn btn-primary">
+                                Submit Request
                             </button>
                         </div>
                     </div>
