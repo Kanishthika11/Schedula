@@ -1,81 +1,75 @@
-# 🚀 M3 Timetable Project Setup Guide
+# SCHEDULA Local Setup Guide
 
-Follow these exact steps after cloning the repository to get the system running on your local machine.
+Follow these steps after cloning the repository to run **SCHEDULA** locally.
 
-## 💻 Terminal Commands
+## Terminal Commands
 
-### 🔌 Terminal 1: Backend Server
+### Terminal 1: Backend Server
 ```bash
-# Navigate to backend
 cd backend
 
 # Create and activate virtual environment
-python3 -m venv venv
-source venv/bin/activate
+python -m venv venv
+# Windows:
+venv\Scripts\activate
+# macOS/Linux:
+# source venv/bin/activate
 
 # Install dependencies
-pip3 install -r requirements.txt
+pip install -r requirements.txt
 
-# Setup environment variables
+# Configure environment variables
 cp .env.example .env
-# (Note: Update backend/.env with the Secrets provided below)
+# Update backend/.env with your own values before starting
 
 # Initialize Databases
-python3 manage.py migrate
-python3 manage.py migrate --database=audit_db
+python manage.py migrate
+python manage.py migrate --database=audit_db
 
-# Import Datasets & Setup Users
-python3 manage.py import_data --clear
-python3 manage.py setup_standard_users
+# Import Seed Datasets & Create Your Admin User
+python manage.py import_data --clear
+python manage.py createsuperuser
 
 # Run the server
-python3 manage.py runserver
+python manage.py runserver 8000
 ```
 
-### ⚙️ Terminal 2: Celery Worker
+### Terminal 2: Celery Worker *(Optional)*
 ```bash
-# Navigate to backend and activate venv
 cd backend
-source venv/bin/activate
-
-# Start the background task worker
+# Activate virtual environment first
 celery -A timetable_project worker --loglevel=ERROR
 ```
 
-### 🎨 Terminal 3: Frontend Web App
+### Terminal 3: Frontend Web App
 ```bash
-# Navigate to frontend
 cd frontend
-
-# Install dependencies
 npm install
 
-# Setup environment variables
+# Configure environment variables
 cp .env.example .env
-# (Note: Update frontend/.env with the Google Client ID provided below)
+# Update frontend/.env with your VITE_API_URL and VITE_GOOGLE_CLIENT_ID
 
-# Run the development server
 npm run dev
 ```
 
 ---
 
-## 🔑 Default Login Credentials
+## Account Management & Security Notes
 
-| Role | Username | Password |
-| :--- | :--- | :--- |
-| **Admin** | `admin` | `admin123` |
-| **HOD** | `hod` | `hod123` |
-| **Faculty** | `T001` (up to `T086`) | `faculty123` |
+- In local development, create your administrator account with `python manage.py createsuperuser` (and ensure its `role` is set to `ADMIN`) or use `python manage.py create_admin` **only for local testing**, changing the password immediately in any shared or deployed environment.
+- Never commit `.env` files, database snapshots (`.sqlite3`), or OAuth/SMTP credentials to Git.
 
 ---
 
-## 🛡️ Required Secrets (.env)
+## Required Environment Variables
 
-**Backend Settings (`backend/.env`):**
-- **Gmail**: `m3amrita@gmail.com`
-- **SMTP Password**: `m3password`
-- **Google Client ID**: `501564234185-nn61nqv9vukrbgajpqgq6tdo3o3bh70v.apps.googleusercontent.com`
+**Backend (`backend/.env`):**
+- `SECRET_KEY`: Strong random Django secret key
+- `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD`: SMTP sender credentials *(optional)*
+- `GOOGLE_CLIENT_ID`: Google OAuth 2.0 Web Client ID *(optional)*
+- `CORS_ALLOWED_ORIGINS`: Allowed frontend origins (e.g., `http://localhost:5173`)
 
-**Frontend Settings (`frontend/.env`):**
-- **Vite Google Client ID**: `501564234185-nn61nqv9vukrbgajpqgq6tdo3o3bh70v.apps.googleusercontent.com`
+**Frontend (`frontend/.env`):**
+- `VITE_API_URL`: Backend API URL (e.g., `http://localhost:8000/api`)
+- `VITE_GOOGLE_CLIENT_ID`: Matching Google OAuth 2.0 Web Client ID *(optional)*
