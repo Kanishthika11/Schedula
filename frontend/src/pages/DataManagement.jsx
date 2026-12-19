@@ -10,8 +10,9 @@
  */
 
 import { useState, useEffect } from 'react';
-import { ArrowUpDown, ArrowUp, ArrowDown, CheckCircle2 } from 'lucide-react';
+import { ArrowUpDown, ArrowUp, ArrowDown, CheckCircle2, ArrowLeft } from 'lucide-react';
 import { teacherAPI, courseAPI, roomAPI, sectionAPI, teacherCourseMappingAPI, timeslotAPI } from '../services/api';
+import SearchableSelect from '../components/SearchableSelect';
 
 function DataManagement() {
     const [activeTab, setActiveTab] = useState('teachers');
@@ -838,8 +839,13 @@ function DataManagement() {
             {/* Add New Record Modal */}
             {showAddForm && (
                 <div className="modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-                    <div className="modal-content" style={{ background: 'white', padding: '2rem', borderRadius: '8px', maxWidth: '600px', width: '90%', maxHeight: '80vh', overflow: 'auto' }}>
-                        <h2>Add New {activeTab.slice(0, -1).charAt(0).toUpperCase() + activeTab.slice(1, -1)}</h2>
+                    <div className="modal-content" style={{ background: 'var(--card-bg)', color: 'var(--text-primary)', padding: '2rem', borderRadius: '12px', maxWidth: '600px', width: '90%', maxHeight: '80vh', overflow: 'auto', border: '1px solid var(--card-border)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', gap: '1rem' }}>
+                            <h2 style={{ margin: 0 }}>Add New {activeTab.slice(0, -1).charAt(0).toUpperCase() + activeTab.slice(1, -1)}</h2>
+                            <button type="button" onClick={() => { setShowAddForm(false); setNewRecord({}); }} className="btn btn-secondary" style={{ padding: '0.45rem 0.85rem' }}>
+                                <ArrowLeft size={16} /> Back
+                            </button>
+                        </div>
 
                         {/* Dynamic form based on active tab */}
                         {activeTab === 'teachers' && (
@@ -934,11 +940,17 @@ function DataManagement() {
                                 </div>
                                 <div style={{ marginBottom: '1rem' }}>
                                     <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Room Type:</label>
-                                    <select value={newRecord.room_type || 'CLASSROOM'} onChange={(e) => setNewRecord({ ...newRecord, room_type: e.target.value })} style={{ width: '100%', padding: '0.5rem', border: '1px solid #ddd', borderRadius: '4px' }}>
-                                        <option value="CLASSROOM">Classroom</option>
-                                        <option value="LAB">Lab</option>
-                                        <option value="SEMINAR">Seminar Hall</option>
-                                    </select>
+                                    <SearchableSelect
+                                        value={newRecord.room_type || 'CLASSROOM'}
+                                        onChange={(val) => setNewRecord({ ...newRecord, room_type: val })}
+                                        placeholder="Search room type..."
+                                        options={[
+                                            { value: 'CLASSROOM', label: 'Classroom' },
+                                            { value: 'LAB', label: 'Lab' },
+                                            { value: 'SEMINAR', label: 'Seminar Hall' },
+                                        ]}
+                                        style={{ width: '100%' }}
+                                    />
                                 </div>
                             </div>
                         )}
@@ -996,14 +1008,20 @@ function DataManagement() {
                                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
                                     <div>
                                         <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Day:</label>
-                                        <select value={newRecord.day || 'MON'} onChange={(e) => setNewRecord({ ...newRecord, day: e.target.value })} style={{ width: '100%', padding: '0.5rem', border: '1px solid #ddd', borderRadius: '4px' }}>
-                                            <option value="MON">Monday</option>
-                                            <option value="TUE">Tuesday</option>
-                                            <option value="WED">Wednesday</option>
-                                            <option value="THU">Thursday</option>
-                                            <option value="FRI">Friday</option>
-                                            <option value="SAT">Saturday</option>
-                                        </select>
+                                        <SearchableSelect
+                                            value={newRecord.day || 'MON'}
+                                            onChange={(val) => setNewRecord({ ...newRecord, day: val })}
+                                            placeholder="Search day..."
+                                            options={[
+                                                { value: 'MON', label: 'Monday' },
+                                                { value: 'TUE', label: 'Tuesday' },
+                                                { value: 'WED', label: 'Wednesday' },
+                                                { value: 'THU', label: 'Thursday' },
+                                                { value: 'FRI', label: 'Friday' },
+                                                { value: 'SAT', label: 'Saturday' },
+                                            ]}
+                                            style={{ width: '100%', minWidth: 0 }}
+                                        />
                                     </div>
                                     <div>
                                         <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Slot Number:</label>
@@ -1024,11 +1042,11 @@ function DataManagement() {
                         )}
 
                         <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end', marginTop: '1.5rem' }}>
+                            <button onClick={() => { setShowAddForm(false); setNewRecord({}); }} className="btn btn-secondary">
+                                <ArrowLeft size={16} /> Back
+                            </button>
                             <button onClick={handleAddNew} className="btn btn-primary">
                                 Add
-                            </button>
-                            <button onClick={() => { setShowAddForm(false); setNewRecord({}); }} className="btn btn-secondary">
-                                Cancel
                             </button>
                         </div>
                     </div>
@@ -1038,12 +1056,27 @@ function DataManagement() {
             {/* CSV Import Modal */}
             {showImportModal && (
                 <div className="modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-                    <div className="modal-content" style={{ background: 'white', padding: '2rem', borderRadius: '8px', maxWidth: '600px', width: '90%' }}>
-                        <h2>Import CSV - {activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}</h2>
+                    <div className="modal-content" style={{ background: 'var(--card-bg)', color: 'var(--text-primary)', padding: '2rem', borderRadius: '12px', maxWidth: '600px', width: '90%', border: '1px solid var(--card-border)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', gap: '1rem' }}>
+                            <h2 style={{ margin: 0 }}>Import CSV - {activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}</h2>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setShowImportModal(false);
+                                    setCsvFile(null);
+                                    setCsvData([]);
+                                    setImportErrors([]);
+                                }}
+                                className="btn btn-secondary"
+                                style={{ padding: '0.45rem 0.85rem' }}
+                            >
+                                <ArrowLeft size={16} /> Back
+                            </button>
+                        </div>
 
-                        <div style={{ marginBottom: '1.5rem', padding: '1rem', background: '#f8f9fa', borderRadius: '4px' }}>
+                        <div style={{ marginBottom: '1.5rem', padding: '1rem', background: 'var(--bg-tertiary)', borderRadius: '8px', border: '1px solid var(--border)' }}>
                             <h4 style={{ marginTop: 0 }}>Expected CSV Format:</h4>
-                            <code style={{ display: 'block', padding: '0.5rem', background: 'white', borderRadius: '4px', fontSize: '0.875rem' }}>
+                            <code style={{ display: 'block', padding: '0.5rem', background: 'var(--bg-primary)', borderRadius: '4px', fontSize: '0.875rem', border: '1px solid var(--border)' }}>
                                 {getExpectedSchema().join(',')}
                             </code>
                         </div>
@@ -1074,14 +1107,6 @@ function DataManagement() {
 
                         <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end', marginTop: '1.5rem' }}>
                             <button
-                                onClick={handleImportCSV}
-                                className="btn btn-primary"
-                                disabled={csvData.length === 0}
-                                style={{ opacity: csvData.length === 0 ? 0.5 : 1 }}
-                            >
-                                Import {csvData.length} Records
-                            </button>
-                            <button
                                 onClick={() => {
                                     setShowImportModal(false);
                                     setCsvFile(null);
@@ -1090,7 +1115,15 @@ function DataManagement() {
                                 }}
                                 className="btn btn-secondary"
                             >
-                                Cancel
+                                <ArrowLeft size={16} /> Back
+                            </button>
+                            <button
+                                onClick={handleImportCSV}
+                                className="btn btn-primary"
+                                disabled={csvData.length === 0}
+                                style={{ opacity: csvData.length === 0 ? 0.5 : 1 }}
+                            >
+                                Import {csvData.length} Records
                             </button>
                         </div>
                     </div>

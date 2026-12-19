@@ -6,7 +6,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import { CheckCircle2, XCircle, Archive, AlertTriangle, Trash2 } from 'lucide-react';
+import { CheckCircle2, XCircle, Archive, AlertTriangle, Trash2, ArrowLeft } from 'lucide-react';
 import { systemAPI } from '../services/api';
 
 function SystemHealth() {
@@ -440,17 +440,10 @@ function SystemHealth() {
                         <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
                             <button
                                 onClick={() => setRestoreConfirm(null)}
-                                style={{
-                                    padding: '0.6rem 1.5rem',
-                                    background: 'var(--bg-secondary, #e2e8f0)',
-                                    border: '1px solid var(--border-color)',
-                                    borderRadius: '8px',
-                                    cursor: 'pointer',
-                                    fontWeight: 500,
-                                    color: 'var(--text-primary)',
-                                }}
+                                className="btn btn-secondary"
+                                style={{ padding: '0.6rem 1.35rem' }}
                             >
-                                Cancel
+                                <ArrowLeft size={16} /> Back
                             </button>
                             <button
                                 onClick={() => handleRestore(restoreConfirm)}
@@ -517,17 +510,10 @@ function SystemHealth() {
                         <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
                             <button
                                 onClick={() => setDeleteConfirm(null)}
-                                style={{
-                                    padding: '0.6rem 1.5rem',
-                                    background: 'var(--bg-secondary, #e2e8f0)',
-                                    border: '1px solid var(--border-color)',
-                                    borderRadius: '8px',
-                                    cursor: 'pointer',
-                                    fontWeight: 500,
-                                    color: 'var(--text-primary)',
-                                }}
+                                className="btn btn-secondary"
+                                style={{ padding: '0.6rem 1.35rem' }}
                             >
-                                Cancel
+                                <ArrowLeft size={16} /> Back
                             </button>
                             <button
                                 onClick={() => handleDelete(deleteConfirm)}

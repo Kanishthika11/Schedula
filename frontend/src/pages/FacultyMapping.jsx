@@ -13,6 +13,7 @@
 import React, { useState, useEffect } from 'react';
 import { Search } from 'lucide-react';
 import { teacherAPI, courseAPI } from '../services/api';
+import SearchableSelect from '../components/SearchableSelect';
 
 const ELECTIVE_COLORS = {
     PE: { bg: '#fce7f3', border: '#f472b6', text: '#be185d', badge: 'pe-badge' }, // Pink
@@ -143,16 +144,14 @@ export default function FacultyMapping() {
                             <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.25rem', flexWrap: 'wrap', alignItems: 'center' }}>
                                 <div className="filter-group">
                                     <label className="filter-label">Filter by Faculty</label>
-                                    <select
-                                        className="filter-select"
+                                    <SearchableSelect
                                         value={selectedFaculty}
-                                        onChange={e => setSelectedFaculty(e.target.value)}
-                                    >
-                                        <option value="">All Faculty</option>
-                                        {teachers.map(t => (
-                                            <option key={t.teacher_id} value={t.teacher_id}>{t.teacher_name}</option>
-                                        ))}
-                                    </select>
+                                        onChange={val => setSelectedFaculty(val)}
+                                        emptyLabel="All Faculty"
+                                        placeholder="Search faculty..."
+                                        options={teachers.map(t => ({ value: t.teacher_id, label: `${t.teacher_name} (${t.teacher_id})` }))}
+                                        style={{ minWidth: '260px' }}
+                                    />
                                 </div>
                             </div>
 

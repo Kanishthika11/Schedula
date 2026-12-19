@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, X } from 'lucide-react';
+import { ArrowLeft, Sparkles, X } from 'lucide-react';
 import { schedulerAPI } from '../services/api';
 
 export default function ElectiveMappingModal({ isOpen, onClose, scheduleId }) {
@@ -93,15 +93,24 @@ export default function ElectiveMappingModal({ isOpen, onClose, scheduleId }) {
                     <h3 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                         <Sparkles size={18} style={{ color: 'var(--primary)' }} /> Elective Handlers & Slots
                     </h3>
-                    <button
-                        onClick={onClose}
-                        style={{
-                            background: 'transparent', border: 'none', cursor: 'pointer',
-                            fontSize: '1.5rem', color: 'var(--text-muted)', display: 'flex'
-                        }}
-                    >
-                        <X size={20} />
-                    </button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <button
+                            onClick={onClose}
+                            className="btn btn-secondary"
+                            style={{ padding: '0.4rem 0.85rem', fontSize: '0.85rem' }}
+                        >
+                            <ArrowLeft size={15} /> Back
+                        </button>
+                        <button
+                            onClick={onClose}
+                            style={{
+                                background: 'transparent', border: 'none', cursor: 'pointer',
+                                fontSize: '1.5rem', color: 'var(--text-muted)', display: 'flex'
+                            }}
+                        >
+                            <X size={20} />
+                        </button>
+                    </div>
                 </div>
 
                 <div style={{ padding: '1.5rem 1.75rem', overflowY: 'auto', flex: 1 }}>

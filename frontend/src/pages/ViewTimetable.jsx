@@ -13,12 +13,13 @@
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { CheckCircle2, AlertTriangle, XCircle, Send, Sparkles, Ban, Check, GripVertical, RefreshCw } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, XCircle, Send, Sparkles, Ban, Check, GripVertical, RefreshCw, ArrowLeft } from 'lucide-react';
 import { scheduleAPI, schedulerAPI, sectionAPI, teacherAPI, courseAPI, roomAPI, changeRequestAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import ElectiveMappingModal from '../components/ElectiveMappingModal';
+import SearchableSelect from '../components/SearchableSelect';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -587,14 +588,17 @@ function ViewTimetable() {
                 <div className="filters">
                     <div className="filter-group">
                         <label className="filter-label">Select Schedule</label>
-                        <select className="filter-select" value={selectedSchedule} onChange={(e) => setSelectedSchedule(e.target.value)}>
-                            <option value="">-- Select Schedule --</option>
-                            {schedules.map((schedule) => (
-                                <option key={schedule.schedule_id} value={schedule.schedule_id}>
-                                    {schedule.name} ({schedule.year ? `Year ${schedule.year}` : 'All Years'}, {schedule.semester})
-                                </option>
-                            ))}
-                        </select>
+                        <SearchableSelect
+                            value={selectedSchedule}
+                            onChange={(val) => setSelectedSchedule(val)}
+                            emptyLabel="-- Select Schedule --"
+                            placeholder="Search schedule..."
+                            options={schedules.map((schedule) => ({
+                                value: schedule.schedule_id,
+                                label: `${schedule.name} (${schedule.year ? `Year ${schedule.year}` : 'All Years'}, ${schedule.semester})`
+                            }))}
+                            style={{ minWidth: '240px' }}
+                        />
                         {(selectedSchedule && isAdminOrHOD) && (
                             <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem' }}>
                                 <button className="btn btn-success" onClick={handleVerifySchedule} disabled={verifying} style={{ flex: 1 }}>{verifying ? 'Verifying...' : 'Verify Schedule'}</button>
@@ -620,36 +624,52 @@ function ViewTimetable() {
 
                     <div className="filter-group">
                         <label className="filter-label">{user?.role === 'FACULTY' ? 'Filter My Schedule by Section' : 'Filter by Section'}</label>
-                        <select className="filter-select" value={selectedSection} onChange={(e) => setSelectedSection(e.target.value)}>
-                            <option value="">All Sections</option>
-                            {sections.map((section) => (<option key={section.class_id} value={section.class_id}>{section.class_id}</option>))}
-                        </select>
+                        <SearchableSelect
+                            value={selectedSection}
+                            onChange={(val) => setSelectedSection(val)}
+                            emptyLabel="All Sections"
+                            placeholder="Search section..."
+                            options={sections.map((section) => ({ value: section.class_id, label: section.class_id }))}
+                            style={{ minWidth: '170px' }}
+                        />
                     </div>
 
                     {isAdminOrHOD && (
                         <div className="filter-group">
                             <label className="filter-label">Filter by Teacher</label>
-                            <select className="filter-select" value={selectedTeacher} onChange={(e) => setSelectedTeacher(e.target.value)}>
-                                <option value="">All Teachers</option>
-                                {teachers.map((teacher) => (<option key={teacher.teacher_id} value={teacher.teacher_id}>{teacher.teacher_name}</option>))}
-                            </select>
+                            <SearchableSelect
+                                value={selectedTeacher}
+                                onChange={(val) => setSelectedTeacher(val)}
+                                emptyLabel="All Teachers"
+                                placeholder="Search teacher..."
+                                options={teachers.map((teacher) => ({ value: teacher.teacher_id, label: `${teacher.teacher_name} (${teacher.teacher_id})` }))}
+                                style={{ minWidth: '210px' }}
+                            />
                         </div>
                     )}
 
                     <div className="filter-group">
                         <label className="filter-label">Filter by Course</label>
-                        <select className="filter-select" value={selectedCourse} onChange={(e) => setSelectedCourse(e.target.value)}>
-                            <option value="">All Courses</option>
-                            {courses.map((course) => (<option key={course.course_id} value={course.course_id}>[{course.course_id}] {course.course_name}</option>))}
-                        </select>
+                        <SearchableSelect
+                            value={selectedCourse}
+                            onChange={(val) => setSelectedCourse(val)}
+                            emptyLabel="All Courses"
+                            placeholder="Search course..."
+                            options={courses.map((course) => ({ value: course.course_id, label: `[${course.course_id}] ${course.course_name}` }))}
+                            style={{ minWidth: '230px' }}
+                        />
                     </div>
 
                     <div className="filter-group">
                         <label className="filter-label">Filter by Room</label>
-                        <select className="filter-select" value={selectedRoom} onChange={(e) => setSelectedRoom(e.target.value)}>
-                            <option value="">All Rooms</option>
-                            {rooms.map((room) => (<option key={room.room_id} value={room.room_id}>{room.room_id} ({room.block})</option>))}
-                        </select>
+                        <SearchableSelect
+                            value={selectedRoom}
+                            onChange={(val) => setSelectedRoom(val)}
+                            emptyLabel="All Rooms"
+                            placeholder="Search room..."
+                            options={rooms.map((room) => ({ value: room.room_id, label: `${room.room_id} (${room.block})` }))}
+                            style={{ minWidth: '180px' }}
+                        />
                     </div>
                 </div>
             </div>
@@ -862,8 +882,13 @@ function ViewTimetable() {
             {/* Swap Faculty Modal */}
             {showSwapModal && swapTarget && (
                 <div className="modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100 }}>
-                    <div className="modal-content" style={{ background: 'var(--card-bg)', padding: '2rem', borderRadius: '12px', width: '90%', maxWidth: '500px', boxShadow: 'var(--shadow-lg)' }}>
-                        <h2 style={{ marginBottom: '1rem', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><RefreshCw size={20} /> {user?.role === 'ADMIN' ? 'Direct Faculty Swap' : 'Request Faculty Swap'}</h2>
+                    <div className="modal-content" style={{ background: 'var(--card-bg)', color: 'var(--text-primary)', padding: '2rem', borderRadius: '12px', width: '90%', maxWidth: '500px', boxShadow: 'var(--shadow-lg)', border: '1px solid var(--card-border)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', gap: '1rem' }}>
+                            <h2 style={{ margin: 0, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><RefreshCw size={20} /> {user?.role === 'ADMIN' ? 'Direct Faculty Swap' : 'Request Faculty Swap'}</h2>
+                            <button type="button" className="btn btn-secondary" style={{ padding: '6px 12px' }} onClick={() => setShowSwapModal(false)}>
+                                <ArrowLeft size={15} /> Back
+                            </button>
+                        </div>
                         <div style={{ marginBottom: '1.5rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
                             {user?.role === 'ADMIN' ? `You are directly replacing ${swapTarget.currentTeacherName} with a new teacher across ALL slots.` : `This will request to replace ${swapTarget.currentTeacherName} with a new teacher for ALL scheduled slots of ${swapTarget.courseId} for ${swapTarget.sectionId}.`}
                         </div>
@@ -872,23 +897,26 @@ function ViewTimetable() {
                             {loadingFaculty ? (
                                 <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Finding available faculty...</div>
                             ) : (
-                                <select className="filter-select" style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #ddd' }} value={selectedNewTeacher} onChange={(e) => setSelectedNewTeacher(e.target.value)}>
-                                    <option value="">-- Choose available teacher --</option>
-                                    {availableFaculty.length === 0 ? (<option disabled>No other teachers available at this time</option>) : (
-                                        availableFaculty.map(t => (<option key={t.teacher_id} value={t.teacher_id}>{t.teacher_name} ({t.department})</option>))
-                                    )}
-                                </select>
+                                <SearchableSelect
+                                    value={selectedNewTeacher}
+                                    onChange={(val) => setSelectedNewTeacher(val)}
+                                    emptyLabel="-- Choose available teacher --"
+                                    placeholder={availableFaculty.length === 0 ? 'No other teachers available at this time' : 'Search available teacher...'}
+                                    disabled={availableFaculty.length === 0}
+                                    options={availableFaculty.map(t => ({ value: t.teacher_id, label: `${t.teacher_name} (${t.department})` }))}
+                                    style={{ width: '100%' }}
+                                />
                             )}
                         </div>
                         {user?.role === 'HOD' && (
                             <div className="form-group" style={{ marginBottom: '1.5rem' }}>
                                 <label className="filter-label" style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Reason for Swap (Notes for Admin)</label>
-                                <textarea className="filter-select" style={{ width: '100%', height: '80px', padding: '10px', borderRadius: '8px', border: '1px solid #ddd', resize: 'none' }} placeholder="E.g., Teacher on medical leave, urgent duty..." value={swapNotes} onChange={(e) => setSwapNotes(e.target.value)} />
+                                <textarea className="filter-select" style={{ width: '100%', height: '80px', padding: '10px', borderRadius: '8px', border: '1px solid var(--border)', resize: 'none', background: 'var(--bg-primary)', color: 'var(--text-primary)' }} placeholder="E.g., Teacher on medical leave, urgent duty..." value={swapNotes} onChange={(e) => setSwapNotes(e.target.value)} />
                             </div>
                         )}
                         <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
-                            <button className="btn btn-secondary" style={{ padding: '8px 16px' }} onClick={() => setShowSwapModal(false)}>Cancel</button>
-                            <button className="btn btn-primary" style={{ padding: '8px 16px', background: 'var(--primary)', color: 'white', border: 'none', borderRadius: '6px', cursor: (!selectedNewTeacher || submittingSwap) ? 'not-allowed' : 'pointer', opacity: (!selectedNewTeacher || submittingSwap) ? 0.7 : 1 }} disabled={!selectedNewTeacher || submittingSwap} onClick={handleSubmitSwapRequest}>{submittingSwap ? (user?.role === 'ADMIN' ? 'Applying...' : 'Submitting...') : (user?.role === 'ADMIN' ? 'Apply Swap' : 'Submit Request')}</button>
+                            <button type="button" className="btn btn-secondary" style={{ padding: '8px 16px' }} onClick={() => setShowSwapModal(false)}><ArrowLeft size={15} /> Back</button>
+                            <button type="button" className="btn btn-primary" style={{ padding: '8px 16px', background: 'var(--primary)', color: 'white', border: 'none', borderRadius: '6px', cursor: (!selectedNewTeacher || submittingSwap) ? 'not-allowed' : 'pointer', opacity: (!selectedNewTeacher || submittingSwap) ? 0.7 : 1 }} disabled={!selectedNewTeacher || submittingSwap} onClick={handleSubmitSwapRequest}>{submittingSwap ? (user?.role === 'ADMIN' ? 'Applying...' : 'Submitting...') : (user?.role === 'ADMIN' ? 'Apply Swap' : 'Submit Request')}</button>
                         </div>
                     </div>
                 </div>
@@ -898,7 +926,12 @@ function ViewTimetable() {
             {showVerificationModal && verificationResult && (
                 <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0, 0, 0, 0.5)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, animation: 'fadeIn 0.3s ease-out' }}>
                     <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-xl)', padding: 'var(--spacing-lg)', maxWidth: '480px', width: '90%', maxHeight: '80vh', overflow: 'auto' }}>
-                        <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>{verificationResult.valid ? <><CheckCircle2 size={20} color="#10b981" /> Schedule Verified</> : <><AlertTriangle size={20} color="#f59e0b" /> Issues Detected</>}</h3>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem', gap: '1rem' }}>
+                            <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>{verificationResult.valid ? <><CheckCircle2 size={20} color="#10b981" /> Schedule Verified</> : <><AlertTriangle size={20} color="#f59e0b" /> Issues Detected</>}</h3>
+                            <button type="button" className="btn btn-secondary" style={{ padding: '0.35rem 0.75rem' }} onClick={() => setShowVerificationModal(false)}>
+                                <ArrowLeft size={15} /> Back
+                            </button>
+                        </div>
                         <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginBottom: 'var(--spacing-md)' }}>{verificationResult.valid ? 'No conflicts found. This schedule is ready to publish.' : `${verificationResult.conflicts.length} conflict(s) need attention before publishing.`}</p>
                         {!verificationResult.valid && (
                             <div style={{ background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-md)', padding: 'var(--spacing-sm) var(--spacing-md)', marginBottom: 'var(--spacing-lg)', maxHeight: '220px', overflowY: 'auto', border: '1px solid var(--border)' }}>
@@ -907,7 +940,7 @@ function ViewTimetable() {
                                 ))}
                             </div>
                         )}
-                        <button className="btn btn-primary" onClick={() => setShowVerificationModal(false)} style={{ width: '100%' }}>Close</button>
+                        <button className="btn btn-secondary" onClick={() => setShowVerificationModal(false)} style={{ width: '100%' }}><ArrowLeft size={16} /> Back</button>
                     </div>
                 </div>
             )}

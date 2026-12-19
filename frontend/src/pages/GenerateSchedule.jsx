@@ -6,6 +6,7 @@
 
 import { useState } from 'react';
 import { schedulerAPI } from '../services/api';
+import SearchableSelect from '../components/SearchableSelect';
 
 function GenerateSchedule() {
     const [formData, setFormData] = useState({
@@ -107,14 +108,16 @@ function GenerateSchedule() {
 
                         <div className="filter-group">
                             <label className="filter-label">Semester</label>
-                            <select
-                                className="filter-select"
+                            <SearchableSelect
                                 value={formData.semester}
-                                onChange={(e) => setFormData({ ...formData, semester: e.target.value })}
-                            >
-                                <option value="odd">Odd Semester</option>
-                                <option value="even">Even Semester</option>
-                            </select>
+                                onChange={(val) => setFormData({ ...formData, semester: val })}
+                                placeholder="Search semester..."
+                                options={[
+                                    { value: 'odd', label: 'Odd Semester' },
+                                    { value: 'even', label: 'Even Semester' },
+                                ]}
+                                style={{ width: '100%' }}
+                            />
                             <small style={{ color: 'var(--text-secondary)', marginTop: '0.5rem' }}>
                                 Generates schedules for all 4 years (Year 1-4) automatically
                             </small>

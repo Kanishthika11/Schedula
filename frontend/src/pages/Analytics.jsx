@@ -5,6 +5,7 @@
 
 import { useState, useEffect } from 'react';
 import { scheduleAPI, schedulerAPI } from '../services/api';
+import SearchableSelect from '../components/SearchableSelect';
 
 function Analytics() {
     const [schedules, setSchedules] = useState([]);
@@ -107,18 +108,17 @@ function Analytics() {
             <div className="card">
                 <div className="filter-group">
                     <label className="filter-label">Select Schedule</label>
-                    <select
-                        className="filter-select"
+                    <SearchableSelect
                         value={selectedSchedule}
-                        onChange={(e) => setSelectedSchedule(e.target.value)}
-                    >
-                        <option value="">-- Select Schedule --</option>
-                        {schedules.map((schedule) => (
-                            <option key={schedule.schedule_id} value={schedule.schedule_id}>
-                                {schedule.name} ({schedule.year ? `Year ${schedule.year}` : 'All Years'}, {schedule.semester})
-                            </option>
-                        ))}
-                    </select>
+                        onChange={(val) => setSelectedSchedule(val)}
+                        emptyLabel="-- Select Schedule --"
+                        placeholder="Search schedule..."
+                        options={schedules.map((schedule) => ({
+                            value: schedule.schedule_id,
+                            label: `${schedule.name} (${schedule.year ? `Year ${schedule.year}` : 'All Years'}, ${schedule.semester})`
+                        }))}
+                        style={{ maxWidth: '380px', width: '100%' }}
+                    />
                 </div>
             </div>
 
