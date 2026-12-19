@@ -13,6 +13,7 @@
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { CheckCircle2, AlertTriangle, XCircle, Send, Sparkles, Ban, Check, GripVertical, RefreshCw } from 'lucide-react';
 import { scheduleAPI, schedulerAPI, sectionAPI, teacherAPI, courseAPI, roomAPI, changeRequestAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import jsPDF from 'jspdf';
@@ -513,7 +514,7 @@ function ViewTimetable() {
             });
 
             if (response.data.success) {
-                setMoveStatus({ type: 'success', message: `Moved to ${targetDay} Slot ${targetSlot} ✓` });
+                setMoveStatus({ type: 'success', message: `Moved to ${targetDay} Slot ${targetSlot}` });
                 await loadTimetable();
             }
         } catch (err) {
@@ -566,7 +567,9 @@ function ViewTimetable() {
 
             {moveStatus && (
                 <div className={`alert ${moveStatus.type === 'success' ? 'alert-success' : moveStatus.type === 'warn' ? 'alert-info' : 'alert-error'}`} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', animation: 'fadeIn 0.3s ease', marginBottom: '1rem' }}>
-                    <span style={{ fontSize: '1.1rem' }}>{moveStatus.type === 'success' ? '✅' : moveStatus.type === 'warn' ? '⚠️' : '❌'}</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                        {moveStatus.type === 'success' ? <CheckCircle2 size={18} /> : moveStatus.type === 'warn' ? <AlertTriangle size={18} /> : <XCircle size={18} />}
+                    </span>
                     {moveStatus.message}
                 </div>
             )}
@@ -607,8 +610,8 @@ function ViewTimetable() {
                                     }
                                 }} style={{ flex: 1 }}>Delete Schedule</button>
                                 {user?.role === 'ADMIN' && (
-                                    <button className="btn" onClick={handlePublishSchedule} disabled={publishing || isPublished} style={{ flex: 1, background: isPublished ? 'var(--text-muted)' : 'linear-gradient(135deg, #6366f1, #8b5cf6)', color: '#fff', border: 'none', cursor: isPublished ? 'not-allowed' : 'pointer', fontWeight: 600 }}>
-                                        {publishing ? 'Publishing...' : isPublished ? '✓ Published' : '🚀 Publish Schedule'}
+                                    <button className="btn" onClick={handlePublishSchedule} disabled={publishing || isPublished} style={{ flex: 1, background: isPublished ? 'var(--text-muted)' : 'linear-gradient(135deg, var(--primary), var(--primary-dark))', color: '#fff', border: 'none', cursor: isPublished ? 'not-allowed' : 'pointer', fontWeight: 600 }}>
+                                        {publishing ? 'Publishing...' : isPublished ? <><CheckCircle2 size={16} /> Published</> : <><Send size={16} /> Publish Schedule</>}
                                     </button>
                                 )}
                             </div>
@@ -658,7 +661,7 @@ function ViewTimetable() {
                     <div className="card-header">
                         <h2 className="card-title">Weekly Schedule</h2>
                         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                            <button className="btn btn-primary" onClick={() => setShowElectiveModal(true)} style={{ fontSize: '0.875rem', padding: '0.25rem 0.5rem', backgroundColor: '#eab308', borderColor: '#eab308' }}>✨ View Elective Handlers</button>
+                            <button className="btn btn-primary" onClick={() => setShowElectiveModal(true)} style={{ fontSize: '0.875rem', padding: '0.35rem 0.75rem', background: 'linear-gradient(135deg, #f59e0b, #d97706)', borderColor: '#d97706' }}><Sparkles size={15} /> View Elective Handlers</button>
                             <button className="btn btn-primary" onClick={handleDownloadPDF} style={{ fontSize: '0.875rem', padding: '0.25rem 0.5rem' }}>Download PDF</button>
                             {user?.role === 'FACULTY' && <span className="badge-pill badge-primary">Faculty View</span>}
                             {(selectedTeacher && user?.role !== 'FACULTY') && <span className="badge-pill badge-info">Teacher: {teachers.find(t => t.teacher_id === selectedTeacher)?.teacher_name || selectedTeacher}</span>}
@@ -694,10 +697,10 @@ function ViewTimetable() {
                                             onDrop={(e) => handleDrop(e, day, slot)}
                                         >
                                             {hasConflictHint && validation?.conflicts?.length > 0 && (
-                                                <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', background: '#dc2626', color: '#ffffff', borderRadius: '0.5rem', padding: '0.4rem 0.75rem', fontSize: '0.72rem', fontWeight: 700, zIndex: 50, pointerEvents: 'none', whiteSpace: 'nowrap', width: 'max-content', boxShadow: '0 4px 16px rgba(0,0,0,0.45)', border: '1.5px solid #ef4444', letterSpacing: '0.01em' }}>⛔ {validation.conflicts[0]}</div>
+                                                <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', background: '#dc2626', color: '#ffffff', borderRadius: '0.5rem', padding: '0.4rem 0.75rem', fontSize: '0.72rem', fontWeight: 700, zIndex: 50, pointerEvents: 'none', whiteSpace: 'nowrap', width: 'max-content', boxShadow: '0 4px 16px rgba(0,0,0,0.45)', border: '1.5px solid #ef4444', letterSpacing: '0.01em', display: 'flex', alignItems: 'center', gap: '4px' }}><Ban size={13} /> {validation.conflicts[0]}</div>
                                             )}
                                             {activeDropCell === cellKey && validation?.valid === true && (
-                                                <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', background: '#059669', color: '#ffffff', borderRadius: '0.5rem', padding: '0.35rem 0.7rem', fontSize: '0.72rem', fontWeight: 700, zIndex: 50, pointerEvents: 'none', whiteSpace: 'nowrap', boxShadow: '0 4px 16px rgba(0,0,0,0.35)', border: '1.5px solid #10b981', letterSpacing: '0.01em' }}>✓ Drop to move here</div>
+                                                <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', background: '#059669', color: '#ffffff', borderRadius: '0.5rem', padding: '0.35rem 0.7rem', fontSize: '0.72rem', fontWeight: 700, zIndex: 50, pointerEvents: 'none', whiteSpace: 'nowrap', boxShadow: '0 4px 16px rgba(0,0,0,0.35)', border: '1.5px solid #10b981', letterSpacing: '0.01em', display: 'flex', alignItems: 'center', gap: '4px' }}><Check size={13} /> Drop to move here</div>
                                             )}
 
                                             {(() => {
@@ -786,7 +789,7 @@ function ViewTimetable() {
                                                             title={isAdminOrHOD ? (isSpecialCourse ? 'Drag disabled for this course type' : `Drag to move ${classItem.course_code} (${classItem.section})`) : undefined}
                                                         >
                                                             {isAdminOrHOD && !isSpecialCourse && (
-                                                                <div style={{ fontSize: '0.6rem', color: 'var(--text-muted)', marginBottom: '4px', letterSpacing: '1px', userSelect: 'none' }}>⠿</div>
+                                                                <div style={{ color: 'var(--text-muted)', marginBottom: '4px', userSelect: 'none', display: 'flex', alignItems: 'center' }}><GripVertical size={14} /></div>
                                                             )}
                                                             {classItem.is_lab_session && !isProject && classItem.year !== 4 && (
                                                                 <div style={{ position: 'absolute', top: '8px', right: '8px', backgroundColor: '#007bff', color: 'white', fontSize: '0.55rem', fontWeight: 800, padding: '2px 6px', borderRadius: '8px', textTransform: 'uppercase', boxShadow: '0 2px 4px rgba(0,0,0,0.1)', zIndex: 10 }}>LAB</div>
@@ -859,8 +862,8 @@ function ViewTimetable() {
             {/* Swap Faculty Modal */}
             {showSwapModal && swapTarget && (
                 <div className="modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100 }}>
-                    <div className="modal-content" style={{ background: 'white', padding: '2rem', borderRadius: '12px', width: '90%', maxWidth: '500px', boxShadow: 'var(--shadow-lg)' }}>
-                        <h2 style={{ marginBottom: '1rem', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>{user?.role === 'ADMIN' ? '🔄 Direct Faculty Swap' : '🔄 Request Faculty Swap'}</h2>
+                    <div className="modal-content" style={{ background: 'var(--card-bg)', padding: '2rem', borderRadius: '12px', width: '90%', maxWidth: '500px', boxShadow: 'var(--shadow-lg)' }}>
+                        <h2 style={{ marginBottom: '1rem', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><RefreshCw size={20} /> {user?.role === 'ADMIN' ? 'Direct Faculty Swap' : 'Request Faculty Swap'}</h2>
                         <div style={{ marginBottom: '1.5rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
                             {user?.role === 'ADMIN' ? `You are directly replacing ${swapTarget.currentTeacherName} with a new teacher across ALL slots.` : `This will request to replace ${swapTarget.currentTeacherName} with a new teacher for ALL scheduled slots of ${swapTarget.courseId} for ${swapTarget.sectionId}.`}
                         </div>
@@ -895,7 +898,7 @@ function ViewTimetable() {
             {showVerificationModal && verificationResult && (
                 <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0, 0, 0, 0.5)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, animation: 'fadeIn 0.3s ease-out' }}>
                     <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-xl)', padding: 'var(--spacing-lg)', maxWidth: '480px', width: '90%', maxHeight: '80vh', overflow: 'auto' }}>
-                        <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.25rem' }}>{verificationResult.valid ? '✅ Schedule Verified' : '⚠️ Issues Detected'}</h3>
+                        <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>{verificationResult.valid ? <><CheckCircle2 size={20} color="#10b981" /> Schedule Verified</> : <><AlertTriangle size={20} color="#f59e0b" /> Issues Detected</>}</h3>
                         <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginBottom: 'var(--spacing-md)' }}>{verificationResult.valid ? 'No conflicts found. This schedule is ready to publish.' : `${verificationResult.conflicts.length} conflict(s) need attention before publishing.`}</p>
                         {!verificationResult.valid && (
                             <div style={{ background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-md)', padding: 'var(--spacing-sm) var(--spacing-md)', marginBottom: 'var(--spacing-lg)', maxHeight: '220px', overflowY: 'auto', border: '1px solid var(--border)' }}>

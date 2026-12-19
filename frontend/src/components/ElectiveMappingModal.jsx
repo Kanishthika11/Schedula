@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Sparkles, X } from 'lucide-react';
 import { schedulerAPI } from '../services/api';
 
 export default function ElectiveMappingModal({ isOpen, onClose, scheduleId }) {
@@ -89,8 +90,8 @@ export default function ElectiveMappingModal({ isOpen, onClose, scheduleId }) {
                     justifyContent: 'space-between',
                     background: 'var(--bg-tertiary)'
                 }}>
-                    <h3 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
-                        ✨ Elective Handlers & Slots
+                    <h3 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <Sparkles size={18} style={{ color: 'var(--primary)' }} /> Elective Handlers & Slots
                     </h3>
                     <button
                         onClick={onClose}
@@ -99,7 +100,7 @@ export default function ElectiveMappingModal({ isOpen, onClose, scheduleId }) {
                             fontSize: '1.5rem', color: 'var(--text-muted)', display: 'flex'
                         }}
                     >
-                        ×
+                        <X size={20} />
                     </button>
                 </div>
 
