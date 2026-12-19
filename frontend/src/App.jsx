@@ -41,6 +41,8 @@ import FacultyMapping from './pages/FacultyMapping';
 import { AuthProvider, useAuth } from './context/AuthContext';       // Manages user login state
 import { ThemeProvider, useTheme } from './context/ThemeContext';     // Manages Light/Dark mode
 import { GoogleOAuthProvider } from '@react-oauth/google';            // Wraps app for Google Sign-In
+import { motion } from 'framer-motion';
+import { Sun, Moon } from 'lucide-react';
 import ProtectedRoute from './components/ProtectedRoute';               // Higher-Order Component to block unauthorized users
 import NotificationBell from './components/NotificationBell';           // UI component for alerts
 
@@ -74,7 +76,15 @@ const MainLayout = ({ children }) => {
       <aside className="sidebar">
         {/* App Logo/Header */}
         <div className="sidebar-header">
-          <h1 className="sidebar-title">M3</h1>
+          <motion.h1
+            className="sidebar-title"
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, ease: 'easeOut' }}
+          >
+            SCHEDULA
+          </motion.h1>
+          <div className="sidebar-title-bar" />
           <p className="sidebar-subtitle">Timetable System</p>
         </div>
 
@@ -240,8 +250,8 @@ const MainLayout = ({ children }) => {
                   onChange={toggleTheme}
                 />
                 <span className="slider">
-                  <span className="icon">☀️</span>
-                  <span className="icon">🌙</span>
+                  <span className="icon" aria-hidden="true"><Sun size={12} strokeWidth={2.5} color="#f59e0b" /></span>
+                  <span className="icon" aria-hidden="true"><Moon size={12} strokeWidth={2.5} color="#f8fafc" /></span>
                 </span>
               </label>
             </div>

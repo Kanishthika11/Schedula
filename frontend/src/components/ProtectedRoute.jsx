@@ -7,7 +7,14 @@ const ProtectedRoute = ({ children, roles = [] }) => {
     const location = useLocation();
 
     if (loading) {
-        return <div className="loading-spinner">Loading...</div>;
+        return (
+            <div className="loading" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                <div className="sidebar-title" style={{ fontSize: '2.25rem' }}>SCHEDULA</div>
+                <div className="sidebar-title-bar" />
+                <p className="sidebar-subtitle" style={{ marginBottom: '1.5rem' }}>Timetable System</p>
+                <div className="spinner" />
+            </div>
+        );
     }
 
     if (!user) {
