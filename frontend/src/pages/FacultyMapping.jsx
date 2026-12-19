@@ -144,10 +144,16 @@ export default function FacultyMapping() {
         }
     };
 
-    // Filter teachers for display
+    const activeSchedule = schedules.find(s => String(s.schedule_id) === String(selectedSchedule));
+    const hasWorkloadData = Boolean(selectedSchedule) && Object.keys(workloadMap).length > 0;
+
+    // Filter teachers for display: when a schedule is selected and "All Faculty" is active,
+    // match Analytics by showing only faculty scheduled in that schedule (no 0% unscheduled cards).
     const filteredTeachers = selectedFaculty
         ? teachers.filter(t => t.teacher_id === selectedFaculty)
-        : teachers;
+        : hasWorkloadData
+            ? teachers.filter(t => Boolean(workloadMap[t.teacher_id]))
+            : teachers;
 
     // Course search results
     const lowerSearch = searchQuery.toLowerCase();
@@ -164,7 +170,7 @@ export default function FacultyMapping() {
     });
 
     const TABS = [
-        { id: 'faculty-courses', label: ' Faculty Courses', desc: 'All courses per faculty' },
+        { id: 'faculty-courses', label: 'Faculty Courses', desc: 'All courses per faculty' },
         { id: 'course-lookup', label: 'Course Lookup', desc: 'Find faculty by course' },
         { id: 'section-handling', label: 'Sections by Faculty', desc: 'Which sections each faculty covers' },
         { id: 'elective-slots', label: 'Elective Slots', desc: 'PE/FE group overview' },
@@ -216,6 +222,20 @@ export default function FacultyMapping() {
                     {activeTab === 'faculty-courses' && (
                         <div>
                             <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.25rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                                <div className="filter-group">
+                                    <label className="filter-label">Schedule (Workload Score)</label>
+                                    <SearchableSelect
+                                        value={selectedSchedule}
+                                        onChange={val => setSelectedSchedule(val)}
+                                        emptyLabel="-- Select Schedule --"
+                                        placeholder="Search schedule..."
+                                        options={schedules.map(s => ({
+                                            value: s.schedule_id,
+                                            label: `${s.name} (${s.year ? `Year ${s.year}` : 'All Years'}, ${s.semester})`
+                                        }))}
+                                        style={{ minWidth: '280px' }}
+                                    />
+                                </div>
                                 <div className="filter-group">
                                     <label className="filter-label">Filter by Faculty</label>
                                     <SearchableSelect
