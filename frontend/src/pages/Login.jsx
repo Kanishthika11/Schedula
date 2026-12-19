@@ -181,14 +181,37 @@ const Login = () => {
                 <div className="blob blob-2"></div>
 
                 <div className="brand-content">
-                    <motion.div
-                        initial={{ scale: 0.9, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        transition={{ delay: 0.2, duration: 0.5 }}
-                        className="brand-logo-wrapper"
+                    <div
+                        style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '1rem',
+                            marginBottom: '2rem',
+                        }}
                     >
-                        <LayoutGrid size={32} color="var(--primary-light)" />
-                    </motion.div>
+                        <motion.div
+                            initial={{ scale: 0.9, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={{ delay: 0.2, duration: 0.5 }}
+                            className="brand-logo-wrapper"
+                            style={{ marginBottom: 0, flexShrink: 0 }}
+                        >
+                            <LayoutGrid size={32} color="var(--primary-light)" />
+                        </motion.div>
+
+                        <div>
+                            <motion.h2
+                                className="sidebar-title"
+                                initial={{ opacity: 0, y: -10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.55, ease: 'easeOut' }}
+                                style={{ margin: '0 0 0.25rem 0' }}
+                            >
+                                SCHEDULA
+                            </motion.h2>
+                            <div className="sidebar-title-bar" style={{ marginBottom: 0 }} />
+                        </div>
+                    </div>
 
                     <motion.h1
                         initial={{ y: 20, opacity: 0 }}
@@ -196,7 +219,6 @@ const Login = () => {
                         transition={{ delay: 0.3, duration: 0.5 }}
                         className="brand-title"
                     >
-                        Schedula <br />
                         <span className="highlight-text">
                             Academic Scheduling
                         </span>

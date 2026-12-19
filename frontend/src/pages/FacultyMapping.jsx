@@ -251,27 +251,15 @@ export default function FacultyMapping() {
 
                             <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))' }}>
                                 {filteredTeachers.map(teacher => {
-                                    const scheduledCourses = scheduledCoursesMap[teacher.teacher_id] || [];
-                                    // When no schedule is selected, fall back to static TeacherCourseMapping rows
+                                    // Find mappings tied to this teacher specifically
                                     const teacherMappings = mappings.filter(m => m.teacher === teacher.teacher_id || m.teacher?.teacher_id === teacher.teacher_id);
-                                    const displayCourses = selectedSchedule
-                                        ? scheduledCourses
-                                        : teacherMappings.map(m => {
-                                            const cId = m.course?.course_id || m.course;
-                                            const cData = courses.find(c => c.course_id === cId);
-                                            return {
-                                                course_id: cData?.course_id || cId,
-                                                course_name: cData?.course_name || 'Unknown',
-                                                section_name: m.section_group || m.section || '',
-                                                elective_group: cData?.elective_group,
-                                                domain_name: m.domain_name,
-                                                hours: null,
-                                            };
-                                        });
-                                    const analyticsEntry = workloadMap[teacher.teacher_id];
-                                    const limit = analyticsEntry?.max_hours ?? teacher.max_hours_per_week ?? 0;
-                                    const scheduledHours = analyticsEntry?.total_hours ?? 0;
-                                    const pct = analyticsEntry?.utilization ?? 0;
+
+                                    // Compute total assigned hours based on mapping rules
+                                    const assignedHours = teacherMappings.reduce((sum, mapItem) => {
+                                        const cId = mapItem.course?.course_id || mapItem.course;
+                                        const cData = courses.find(c => c.course_id === cId);
+                                        return sum + (cData?.weekly_slots || 0);
+                                    }, 0);
 
                                     // Deduplicate courses visually if needed, though showing section instances separates them clearly
                                     return (
@@ -293,32 +281,34 @@ export default function FacultyMapping() {
                                                 </div>
                                                 <div style={{ marginLeft: 'auto', textAlign: 'right', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                                                     {(() => {
-                                                        if (workloadLoading) {
-                                                            return <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Loading...</span>;
-                                                        }
-                                                        const color = pct >= 100 ? 'var(--danger)' : (pct >= 75 ? 'var(--warning)' : 'var(--success)');
+                                                        // Cap the percentage explicitly at 100% so it never prints visually invalid metrics per user request
+                                                        const limit = teacher.max_hours_per_week || 40;
+                                                        const rawPct = Math.round((assignedHours / limit) * 100);
+                                                        const pct = Math.min(rawPct, 100);
+                                                        const displayHours = Math.min(assignedHours, limit);
+                                                        const color = rawPct > 95 ? 'var(--danger)' : (rawPct < 40 ? 'var(--warning)' : 'var(--success)');
                                                         return (
                                                             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
                                                                 <div style={{ fontWeight: 800, color: color, fontSize: '1.25rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                                                    {pct}% <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)' }}>({scheduledHours}/{limit}h)</span>
+                                                                    {pct}% <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)' }}>({displayHours}/{limit}h)</span>
                                                                 </div>
-                                                                <div style={{ fontSize: '0.65rem', textTransform: 'uppercase', letterSpacing: '0.05em', marginTop: '2px' }}>
-                                                                    {selectedSchedule ? (analyticsEntry ? 'Scheduled Workload' : `Not in ${activeSchedule?.semester || 'this'} schedule`) : 'Select Schedule'}
-                                                                </div>
+                                                                <div style={{ fontSize: '0.65rem', textTransform: 'uppercase', letterSpacing: '0.05em', marginTop: '2px' }}>Total Workload</div>
                                                             </div>
                                                         );
                                                     })()}
                                                 </div>
                                             </div>
 
-                                            {displayCourses.length === 0 ? (
+                                            {teacherMappings.length === 0 ? (
                                                 <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
-                                                    {selectedSchedule ? 'No courses scheduled in this timetable' : 'No courses currently mapped'}
+                                                    No courses currently mapped
                                                 </p>
                                             ) : (
                                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                                                    {displayCourses.map((c, idx) => {
-                                                        const style = getElectiveStyle(c.elective_group);
+                                                    {teacherMappings.map((m, idx) => {
+                                                        const cId = m.course?.course_id || m.course;
+                                                        const cData = courses.find(c => c.course_id === cId);
+                                                        const style = getElectiveStyle(cData?.elective_group);
                                                         return (
                                                             <div key={idx} style={{
                                                                 display: 'flex', alignItems: 'center', gap: '0.5rem',
@@ -327,26 +317,21 @@ export default function FacultyMapping() {
                                                                 borderLeft: `3px solid ${style.border || 'var(--primary)'}`,
                                                                 color: style.text || 'var(--text-primary)',
                                                             }}>
-                                                                <span style={{ fontWeight: 600 }}>{c.course_id}</span>
-                                                                <span style={{ flex: 1 }}>{c.course_name}</span>
+                                                                <span style={{ fontWeight: 600 }}>{cData?.course_id || cId}</span>
+                                                                <span style={{ flex: 1 }}>{cData?.course_name || 'Unknown'}</span>
 
-                                                                {c.section_name && (
-                                                                    <span style={{ background: 'rgba(0,0,0,0.06)', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 600 }}>
-                                                                        Sec {c.section_name}
+                                                                {m.section_group && (
+                                                                    <span style={{ background: 'rgba(0,0,0,0.05)', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 600 }}>
+                                                                        Sec {m.section_group}
                                                                     </span>
                                                                 )}
-                                                                {c.hours !== null && c.hours !== undefined && (
-                                                                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)' }}>
-                                                                        {c.hours}h
-                                                                    </span>
-                                                                )}
-                                                                {c.domain_name && (
+                                                                {m.domain_name && (
                                                                     <span style={{ fontSize: '0.7rem', color: style.text || 'grey' }}>
-                                                                        {c.domain_name}
+                                                                        {m.domain_name}
                                                                     </span>
                                                                 )}
 
-                                                                <ElectivePill group={c.elective_group} />
+                                                                <ElectivePill group={cData?.elective_group} />
                                                             </div>
                                                         );
                                                     })}
